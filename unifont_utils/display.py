@@ -33,13 +33,17 @@ def print_glyph(
     color_scheme: str | ColorScheme = ColorScheme.BLACK_AND_WHITE,
     show_hex: bool = False,
     show_bits: bool = False,
+    console: Console | None = None,
 ) -> None:
-    """Print a glyph, optionally preceded by the ``.hex`` digits or bits of each row."""
+    """Print a glyph, optionally preceded by the ``.hex`` digits or bits of each row.
+
+    Output goes to ``console``, or to a new Rich console writing to standard output.
+    """
     scheme = ColorScheme(color_scheme)
     styles = {"0": _style(scheme.background), "1": _style(scheme.foreground)}
     bits = "".join(map(str, glyph.data))
     digits = glyph.width // 4
-    console = Console()
+    console = console or Console()
     for y, row in enumerate(_rows(list(bits), glyph.width, styles)):
         prefix = []
         if show_hex:
@@ -54,8 +58,12 @@ def print_diff(
     glyph_b: Glyph | str,
     *,
     color_scheme: str | ColorScheme = ColorScheme.BLACK_AND_WHITE,
+    console: Console | None = None,
 ) -> None:
-    """Print two same-sized glyphs side by side with added and removed pixels highlighted."""
+    """Print two same-sized glyphs side by side with added and removed pixels highlighted.
+
+    Output goes to ``console``, or to a new Rich console writing to standard output.
+    """
     scheme = ColorScheme(color_scheme)
     styles = {
         "0": _style(scheme.background),
@@ -73,7 +81,7 @@ def print_diff(
         table.add_column(title)
     for row in zip(*(_rows(data, width, styles) for data in (before, marks, after)), strict=True):
         table.add_row(*row)
-    Console().print(table)
+    (console or Console()).print(table)
 
 
 __all__ = ["print_diff", "print_glyph"]
