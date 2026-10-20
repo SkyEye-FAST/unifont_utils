@@ -51,6 +51,30 @@ jobs:
       - name: Run tests
         run: uv run --locked pytest -q
 
+  docs:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        locale: [zh, en]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Install uv and Python
+        uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.14"
+
+      - name: Install locked documentation dependencies
+        run: uv sync --locked --group docs
+
+      - name: Build documentation
+        run: uv run --locked mkdocs build --strict
+        env:
+          BUILD_ONLY_LOCALE: ${{ matrix.locale }}
+          NO_MKDOCS_2_WARNING: "1"
+
   package:
     needs: [quality, tests]
     runs-on: ubuntu-latest
