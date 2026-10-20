@@ -1,13 +1,17 @@
-"""Public API for Unifont Utils."""
+"""Unifont Utils: read, edit, convert and generate GNU Unifont glyphs.
+
+The core model is exported here. Feature modules are imported separately:
+:mod:`unifont_utils.operations`, :mod:`unifont_utils.generators`,
+:mod:`unifont_utils.formats` and :mod:`unifont_utils.downloader`.
+"""
 
 from unifont_utils._version import __version__
 from unifont_utils.colors import ColorScheme
 from unifont_utils.converter import Converter
-from unifont_utils.diff import diff_glyphs, print_diff
+from unifont_utils.display import print_diff, print_glyph
 from unifont_utils.downloader import UnifontDownloader
 from unifont_utils.glyph import Glyph
 from unifont_utils.glyph_set import GlyphSet
-from unifont_utils.page_converter import hex_page_to_image, image_to_hex_page, save_page_image
 from unifont_utils.patterns import Pattern, ReplacePattern, SearchPattern
 
 __author__ = "SkyEye_FAST"
@@ -26,9 +30,6 @@ __all__ = [
     "SearchPattern",
     "UnifontDownloader",
     "__version__",
-    "diff_glyphs",
-    "hex_page_to_image",
-    "image_to_hex_page",
     "print_diff",
-    "save_page_image",
+    "print_glyph",
 ]

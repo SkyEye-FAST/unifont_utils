@@ -1,114 +1,77 @@
-"""Search and replacement patterns for Unifont glyph bitmaps."""
+# @Author: SkyEye_FAST <skyeyefast@foxmail.com>
+# @Copyright: Copyright (C) 2024-2026 SkyEye_FAST
+"""Search and replacement patterns for glyph bitmaps."""
 
 from dataclasses import dataclass
 
-from PIL import Image as Img
+from PIL import Image
 
-from unifont_utils.base import FilePath, Validator
+from unifont_utils.base import FilePath
+from unifont_utils.colors import BLACK, TRANSPARENT, WHITE
 
 
 @dataclass
 class Pattern:
-    """Rectangular bitmap pattern with dimensions between 3 and 16 pixels."""
+    """Row-major pixel pattern, 3 to 16 pixels in each dimension.
+
+    The height defaults to the number of complete rows in ``data``.
+    """
 
     data: list[int]
-    _width: int
-    _height: int | None = None
+    width: int
+    height: int = 0
+
+    _VALUES = frozenset({-1, 0, 1})
 
     def __post_init__(self) -> None:
-        """Validate and normalize the pattern dimensions."""
-        if isinstance(self._width, bool) or not isinstance(self._width, int):
-            raise TypeError("The pattern width must be an integer.")
-        if not 3 <= self._width <= 16:
-            raise ValueError("The width must be between 3 and 16 pixels.")
-        if self._height is None:
-            height, remainder = divmod(len(self.data), self._width)
-            if remainder:
-                raise ValueError("The length of the data must be divisible by width.")
-            self._height = height
-        if isinstance(self._height, bool) or not isinstance(self._height, int):
-            raise TypeError("The pattern height must be an integer or None.")
-        if self._height * self._width != len(self.data):
-            raise ValueError("The length of the data must be equal to width * height.")
-        if not 3 <= self._height <= 16:
-            raise ValueError("The height must be between 3 and 16 pixels.")
-
-    def __str__(self) -> str:
-        """Return a readable representation of this pattern."""
-        return f"Unifont Pattern ({self._width}x{self._height})"
-
-    @property
-    def width(self) -> int:
-        """Width of the pattern."""
-        return self._width
-
-    @property
-    def height(self) -> int:
-        """Height of the pattern."""
-        assert self._height is not None
-        return self._height
+        """Validate the dimensions and pixel values."""
+        self.height = self.height or len(self.data) // self.width
+        if not (3 <= self.width <= 16 and 3 <= self.height <= 16):
+            raise ValueError("Pattern width and height must be between 3 and 16 pixels.")
+        if len(self.data) != self.width * self.height:
+            raise ValueError("Pattern data must contain exactly width * height pixels.")
+        if not set(self.data) <= self._VALUES:
+            raise ValueError(f"Pattern pixels must be one of {sorted(self._VALUES)}.")
 
     @classmethod
-    def init_from_img(cls, img_path: FilePath) -> "Pattern":
-        """Create a pattern from a black, white, and transparent image."""
-        resolved_path = Validator.file_path(img_path)
-        if not resolved_path.is_file():
-            raise FileNotFoundError(f"File not found: {resolved_path}")
-
-        with Img.open(resolved_path) as source, source.convert("RGBA") as image:
-            data: list[int] = []
-            for pixel in image.getdata():
-                if pixel == (255, 255, 255, 255):
-                    data.append(0)
-                elif pixel == (0, 0, 0, 255):
-                    data.append(1)
-                elif pixel == (0, 0, 0, 0):
-                    data.append(-1)
-                else:
-                    raise ValueError(f"Invalid pixel RGBA value: {pixel}")
-            size = image.size
-
-        return cls(data, *size)
+    def from_image(cls, path: FilePath) -> "Pattern":
+        """Read black (``1``), white (``0``) and transparent (``-1``) pixels from an image."""
+        values = {BLACK: 1, WHITE: 0, TRANSPARENT: -1}
+        with Image.open(path) as source, source.convert("RGBA") as image:
+            try:
+                data = [values[pixel] for pixel in image.getdata()]
+            except KeyError as exc:
+                raise ValueError(f"Invalid pattern pixel: {exc.args[0]}.") from exc
+            return cls(data, image.width, image.height)
 
 
 @dataclass
 class SearchPattern(Pattern):
-    """Binary bitmap pattern used to find pixels in a glyph."""
+    """Pattern whose set pixels must all be set in a glyph to match."""
 
-    def __post_init__(self) -> None:
-        """Validate dimensions and binary pattern values."""
-        super().__post_init__()
-        if any(
-            isinstance(value, bool) or not isinstance(value, int) or value not in {0, 1}
-            for value in self.data
-        ):
-            raise ValueError("The pattern data must contain only integer 0 and 1 values.")
+    _VALUES = frozenset({0, 1})
 
-    @classmethod
-    def init_from_img(cls, img_path: FilePath) -> "SearchPattern":
-        """Create a search pattern from an image."""
-        pattern = super().init_from_img(img_path)
-        return cls(pattern.data, pattern.width, pattern.height)
+    def matches(self, data: list[int], width: int, row: int, col: int) -> bool:
+        """Return whether the pattern matches glyph pixels at ``(row, col)``."""
+        return all(
+            data[(row + y) * width + col + x]
+            for y in range(self.height)
+            for x in range(self.width)
+            if self.data[y * self.width + x]
+        )
 
 
 @dataclass
 class ReplacePattern(Pattern):
-    """Bitmap pattern used to replace pixels, with ``-1`` meaning unchanged."""
+    """Pattern that writes ``0`` and ``1`` pixels and leaves ``-1`` pixels unchanged."""
 
-    def __post_init__(self) -> None:
-        """Validate dimensions and replacement pattern values."""
-        super().__post_init__()
-        if any(
-            isinstance(value, bool) or not isinstance(value, int) or value not in {-1, 0, 1}
-            for value in self.data
-        ):
-            raise ValueError("The pattern data must contain only integer -1, 0, and 1 values.")
-
-    @classmethod
-    def init_from_img(cls, img_path: FilePath) -> "ReplacePattern":
-        """Create a replacement pattern from an image."""
-        pattern = super().init_from_img(img_path)
-        return cls(pattern.data, pattern.width, pattern.height)
+    def apply(self, data: list[int], width: int, row: int, col: int) -> None:
+        """Write the pattern into glyph pixels at ``(row, col)``."""
+        for y in range(self.height):
+            for x in range(self.width):
+                pixel = self.data[y * self.width + x]
+                if pixel != -1:
+                    data[(row + y) * width + col + x] = pixel
 
 
 __all__ = ["Pattern", "ReplacePattern", "SearchPattern"]

@@ -1,89 +1,61 @@
-"""Tests for UnifontDownloader helpers."""
+"""Release discovery and downloads, with the network replaced by stubs."""
 
 import gzip
-from pathlib import Path
 
 import pytest
 
 from unifont_utils.downloader import UnifontDownloader
 
 
-def test_normalize_version_enforces_format_and_minimum():
-    """Normalize versions and reject invalid entries."""
-    assert UnifontDownloader.normalize_version("17.0.03") == "17.0.03"
-    assert UnifontDownloader.normalize_version("v7.0.01") == "7.0.01"
-
-    with pytest.raises(ValueError):
-        UnifontDownloader.normalize_version("6.0.0")
-    with pytest.raises(ValueError):
-        UnifontDownloader.normalize_version("17.0")
-    with pytest.raises(TypeError):
-        UnifontDownloader.normalize_version(17)  # type: ignore[arg-type]
+def test_normalize_version():
+    assert UnifontDownloader.normalize_version(" v17.0.03 ") == "17.0.03"
+    for version in ("6.0.0", "17.0"):
+        with pytest.raises(ValueError):
+            UnifontDownloader.normalize_version(version)
 
 
-def test_parse_versions_filters_and_sorts():
-    """Only keep >=7.x versions and sort them."""
-    html = """
-    <a href="unifont-6.0.01/">unifont-6.0.01/</a>
-    <a href="unifont-7.0.01/">unifont-7.0.01/</a>
-    <a href="unifont-17.0.03/">unifont-17.0.03/</a>
-    """
-
-    assert UnifontDownloader.parse_versions(html) == ["7.0.01", "17.0.03"]
-
-
-def test_build_download_url_uses_template():
-    """Build the correct download URL."""
-    downloader = UnifontDownloader()
-    assert (
-        downloader.build_download_url("17.0.03")
-        == "https://unifoundry.com/pub/unifont/unifont-17.0.03/font-builds/unifont_all-17.0.03.hex.gz"
-    )
-    assert (
-        downloader.build_download_url("17.0.03", variant="Unifont_JP")
-        == "https://unifoundry.com/pub/unifont/unifont-17.0.03/font-builds/unifont_jp-17.0.03.hex.gz"
-    )
-
-
-def test_download_hex_uses_latest_and_writes_file(tmp_path, monkeypatch):
-    """Download helper fetches latest version and writes decompressed hex content."""
-    downloader = UnifontDownloader(timeout=1)
-    monkeypatch.setattr(downloader, "latest_version", lambda: "17.0.03")
-
-    def fake_download(url: str, destination: Path, *, progress_callback=None) -> None:
-        with gzip.open(destination, "wb") as gz_file:
-            gz_file.write(b"0041:0000\n")
-
-    monkeypatch.setattr(downloader, "_download_file", fake_download)
-
-    output = tmp_path / "output.hex"
-    path, version = downloader.download_hex(output=output, force=True)
-
-    assert version == "17.0.03"
-    assert path == output
-    assert path.read_text(encoding="utf-8") == "0041:0000\n"
-
-
-def test_normalize_variant_guards_allowed_set():
-    """Only allow known variants and normalize casing."""
+def test_normalize_variant():
     assert UnifontDownloader.normalize_variant(None) == "unifont_all"
-    assert UnifontDownloader.normalize_variant("UnIfOnT_Upper_Sample") == "unifont_upper_sample"
-
+    assert UnifontDownloader.normalize_variant("Unifont_Upper") == "unifont_upper"
     with pytest.raises(ValueError):
         UnifontDownloader.normalize_variant("unknown")
 
 
-def test_download_failure_preserves_existing_destination(tmp_path, monkeypatch):
-    """A failed extraction never truncates an existing destination."""
+def test_parse_versions_keeps_supported_versions_in_order():
+    html = "".join(
+        f'<a href="unifont-{version}/">unifont-{version}/</a>'
+        for version in ("6.0.01", "7.0.01", "18.0.01", "17.0.03", "17.0.05")
+    )
+    assert UnifontDownloader.parse_versions(html) == ["7.0.01", "17.0.03", "17.0.05", "18.0.01"]
+
+
+@pytest.mark.parametrize("variant", ["unifont_jp", "unifont_upper"])
+def test_build_download_url(variant):
+    assert UnifontDownloader().build_download_url("18.0.01", variant=variant) == (
+        f"https://unifoundry.com/pub/unifont/unifont-18.0.01/font-builds/{variant}-18.0.01.hex.gz"
+    )
+
+
+def test_download_hex_uses_latest_release(tmp_path, monkeypatch):
     downloader = UnifontDownloader()
-    destination = tmp_path / "font.hex"
-    destination.write_text("original", encoding="utf-8")
+    urls = []
+    monkeypatch.setattr(downloader, "latest_version", lambda: "18.0.01")
+    monkeypatch.setattr(
+        downloader, "_download", lambda url, _: urls.append(url) or gzip.compress(b"0041:00\n")
+    )
 
-    def fake_download(url: str, archive: Path, *, progress_callback=None) -> None:
-        archive.write_bytes(b"not gzip")
+    path, version = downloader.download_hex(output=tmp_path / "font.hex")
+    assert (path.read_text(encoding="utf-8"), version) == ("0041:00\n", "18.0.01")
+    assert urls == [downloader.build_download_url("18.0.01")]
+    with pytest.raises(FileExistsError):
+        downloader.download_hex(output=path)
 
-    monkeypatch.setattr(downloader, "_download_file", fake_download)
 
-    with pytest.raises(RuntimeError):
-        downloader.download_hex("17.0.03", destination, force=True)
-    assert destination.read_text(encoding="utf-8") == "original"
+def test_failed_download_keeps_existing_file(tmp_path, monkeypatch):
+    downloader = UnifontDownloader()
+    monkeypatch.setattr(downloader, "_download", lambda url, _: b"not gzip")
+    path = tmp_path / "font.hex"
+    path.write_text("original", encoding="utf-8")
+    with pytest.raises(OSError):
+        downloader.download_hex("17.0.03", path, force=True)
+    assert path.read_text(encoding="utf-8") == "original"

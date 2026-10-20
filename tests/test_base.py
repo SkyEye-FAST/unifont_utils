@@ -1,69 +1,32 @@
-"""Tests for core validation helpers in base module."""
+"""Code point and bitmap normalization."""
 
 import pytest
 
-from unifont_utils.base import Validator
+from unifont_utils.base import format_code_point, normalize_code_point, normalize_hex
 
 
-def test_code_point_accepts_int_and_str():
-    """Accept ints/strs and normalize, reject invalid types/values."""
-    assert Validator.code_point(0x20) == "0020"
-    assert Validator.code_point("1f600") == "01F600"
-
-    with pytest.raises(TypeError):
-        Validator.code_point(3.14)  # type: ignore[arg-type]
-    with pytest.raises(ValueError):
-        Validator.code_point("ZZ")
+@pytest.mark.parametrize(
+    ("code_point", "expected"),
+    [(0x41, "0041"), ("41", "0041"), ("000041", "0041"), ("1f600", "01F600"), (0x10FFFF, "10FFFF")],
+)
+def test_normalize_code_point(code_point, expected):
+    assert normalize_code_point(code_point) == expected
 
 
-def test_code_points_normalize_and_deduplicate():
-    """Normalize all code points and deduplicate results."""
-    result = Validator.code_points(["20", "0020", 0x20, "0041"])
-
-    assert result == ["0020", "0041"]
-
-
-def test_code_points_accept_generators_and_reject_scalar_strings():
-    """Accept general iterables while preserving order and rejecting scalar strings."""
-    assert Validator.code_points(code_point for code_point in ["41", "42", "41"]) == [
-        "0041",
-        "0042",
-    ]
-    with pytest.raises(TypeError):
-        Validator.code_points("0041")
+@pytest.mark.parametrize("code_point", [-1, 0x110000, "", "ZZ", "U+0041"])
+def test_normalize_code_point_rejects_invalid_values(code_point):
+    with pytest.raises(ValueError, match="Invalid code point"):
+        normalize_code_point(code_point)
 
 
-@pytest.mark.parametrize("code_point", [-1, 0x110000])
-def test_code_point_rejects_out_of_range_values(code_point):
-    """Reject negative integers and values beyond the Unicode range."""
-    with pytest.raises(ValueError):
-        Validator.code_point(code_point)
+def test_format_code_point_drops_unneeded_zeroes():
+    assert format_code_point("41") == "U+0041"
+    assert format_code_point("01F600") == "U+1F600"
 
 
-def test_code_point_rejects_bool():
-    """Booleans are not valid integer code points."""
-    with pytest.raises(TypeError):
-        Validator.code_point(True)
-
-
-def test_hex_str_validation():
-    """Uppercase valid hex strings, allow empty, reject bad lengths/chars."""
-    assert Validator.hex_str("a" * 32) == "A" * 32
-    assert Validator.hex_str(None) == ""
-
-    with pytest.raises(ValueError):
-        Validator.hex_str("1" * 10)
-    with pytest.raises(ValueError):
-        Validator.hex_str("G" * 32)
-    with pytest.raises(TypeError):
-        Validator.hex_str(123)  # type: ignore[arg-type]
-
-
-def test_file_path_accepts_str_and_path(tmp_path):
-    """Accept str or Path inputs and reject other types."""
-    path = tmp_path / "file.txt"
-    assert Validator.file_path(path) == path
-    assert Validator.file_path(str(path)) == path
-
-    with pytest.raises(TypeError):
-        Validator.file_path(123)  # type: ignore[arg-type]
+def test_normalize_hex():
+    assert normalize_hex("a" * 32) == "A" * 32
+    assert normalize_hex("0" * 64) == "0" * 64
+    for invalid in ("", "0" * 33, "G" * 32):
+        with pytest.raises(ValueError, match="Invalid .hex bitmap"):
+            normalize_hex(invalid)

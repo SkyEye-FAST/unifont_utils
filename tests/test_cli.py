@@ -1,229 +1,80 @@
-"""Granular CLI tests for Unifont Utils."""
+"""The command line: editing, images, downloads and error reporting."""
 
 from pathlib import Path
 
 import pytest
 from click.testing import CliRunner
-from PIL import Image as Img
 
-from unifont_utils import Glyph, GlyphSet, __version__
-from unifont_utils.console import cli, output_path
-from unifont_utils.converter import Converter
-from unifont_utils.page_converter import save_page_image
+from unifont_utils import GlyphSet, __version__
+from unifont_utils.cli import cli
+from unifont_utils.downloader import UnifontDownloader
 
-
-@pytest.fixture()
-def runner() -> CliRunner:
-    """Provide a reusable Click test runner."""
-    return CliRunner()
+A = "0000000018242442427E424242420000"
 
 
 @pytest.fixture()
-def sample_glyphs() -> GlyphSet:
-    """Construct a small glyph set used across CLI scenarios."""
-    glyphs = GlyphSet()
-    diag_data = [1 if i % 17 == 0 else 0 for i in range(256)]
-    narrow_data = [1 if i % 8 == 0 else 0 for i in range(128)]
-
-    glyphs.add_glyph(Glyph.init_from_hex("0000", Converter.to_hex(diag_data)))
-    glyphs.add_glyph(Glyph.init_from_hex("0001", Converter.to_hex(narrow_data)))
-    return glyphs
-
-
-@pytest.fixture()
-def font_file(tmp_path: Path, sample_glyphs: GlyphSet) -> Path:
-    """Persist sample glyphs to disk and return the font path."""
+def font(tmp_path: Path) -> Path:
     path = tmp_path / "font.hex"
-    sample_glyphs.save_hex_file(path)
+    GlyphSet([("0041", A), ("4E00", "0" * 64)]).save_hex_file(path)
     return path
 
 
-@pytest.fixture()
-def font_with_extra(tmp_path: Path, sample_glyphs: GlyphSet) -> Path:
-    """Create a font file with an extra glyph for hex operations."""
-    glyphs = GlyphSet()
-    glyphs += sample_glyphs["0000"]
-    glyphs += sample_glyphs["0001"]
-    glyphs.add_glyph(("00AA", "0" * 32))
-    path = tmp_path / "font_extra.hex"
-    glyphs.save_hex_file(path)
-    return path
+def run(*args: str) -> str:
+    result = CliRunner().invoke(cli, args)
+    assert result.exit_code == 0, result.output
+    return result.output
 
 
-def test_info(runner: CliRunner) -> None:
-    """CLI info command prints metadata."""
-    res = runner.invoke(cli, ["info"])
-    assert res.exit_code == 0
-    assert "Unifont Utils" in res.output
-    assert f"Version {__version__}" in res.output
+def test_version():
+    assert __version__ in run("--version")
 
 
-def test_output_path_only_changes_the_filename_suffix(tmp_path: Path) -> None:
-    """Default edited paths do not replace '.hex' text in parent directories."""
-    source = tmp_path / "contains.hex" / "font.hex"
-    assert output_path(str(source)) == str(source.with_name("font_edited.hex"))
+def test_hex_edit_commands(font: Path):
+    edited = font.with_name("font_edited.hex")
+    assert "Added U+0042" in run("hex", "add", "-p", str(font), "-c", "42", "-s", A)
+    assert "0042" in GlyphSet.load_hex_file(edited)
+
+    run("hex", "replace", "-p", str(font), "-c", "41", "-s", "F" * 32, "--overwrite")
+    assert GlyphSet.load_hex_file(font)["41"].hex_str == "F" * 32
+
+    output = font.with_name("deleted.hex")
+    run("hex", "delete", "-p", str(font), "-c", "4E00", "-o", str(output))
+    assert GlyphSet.load_hex_file(output).code_points == ["0041"]
 
 
-def test_download_stubbed(
-    runner: CliRunner, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Download command succeeds when downloader is stubbed."""
-    from unifont_utils.downloader import UnifontDownloader
+def test_hex_view_and_query(font: Path):
+    assert "U+0041 LATIN CAPITAL LETTER A" in run("hex", "view", "-p", str(font), "-c", "41")
+    assert run("hex", "query", "-p", str(font), "-c", "41") == f"U+0041: {A}\n"
+    assert run("hex", "query", "-p", str(font), "-c", "41", "--pure") == f"{A}\n"
 
-    def fake_download_hex(self, *args, **kwargs):
-        out = tmp_path / "downloaded.hex"
-        out.write_text("0000:00000000")
-        return str(out), "17.0.03"
+
+def test_errors_are_reported_without_traceback(font: Path):
+    result = CliRunner().invoke(cli, ["hex", "query", "-p", str(font), "-c", "42"])
+    assert (result.exit_code, result.output) == (1, "Error: Glyph U+0042 not found.\n")
+    result = CliRunner().invoke(cli, ["hex", "add", "-p", str(font), "-c", "42", "-s", "00"])
+    assert result.exit_code == 1 and "Invalid .hex bitmap" in result.output
+
+
+def test_convert_single(tmp_path: Path):
+    image = tmp_path / "a.png"
+    run("convert", "single", "hex2img", "-s", A, "-o", str(image), "-c", "transparent_and_white")
+    assert run("convert", "single", "img2hex", "-p", str(image)) == f"{A}\n"
+
+
+def test_convert_page(font: Path, tmp_path: Path):
+    image, output = tmp_path / "page.bmp", tmp_path / "page.hex"
+    run("convert", "page", "hex2img", "-p", str(font), "-g", "00", "-o", str(image))
+    run("convert", "page", "img2hex", "-p", str(image), "-g", "00", "-o", str(output))
+    assert GlyphSet.load_hex_file(output).code_points == ["0041"]
+
+
+def test_download(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    def fake_download_hex(self, version, output, **kwargs):
+        kwargs["progress_callback"](10, 10)
+        return Path(output), version
 
     monkeypatch.setattr(UnifontDownloader, "download_hex", fake_download_hex)
-
-    res = runner.invoke(
-        cli, ["download", "-v", "17.0.03", "-t", "unifont_all", "-o", str(tmp_path / "dl.hex")]
+    output = tmp_path / "unifont.hex"
+    assert f"Downloaded Unifont 17.0.03 to: {output}" in run(
+        "download", "-v", "17.0.03", "-o", str(output)
     )
-    assert res.exit_code == 0, res.output
-
-
-def test_hex_add_creates_new_file(runner: CliRunner, font_file: Path, tmp_path: Path) -> None:
-    """Adding a glyph writes a new file with the entry."""
-    target = tmp_path / "added.hex"
-    res = runner.invoke(
-        cli,
-        [
-            "hex",
-            "add",
-            "-p",
-            str(font_file),
-            "-c",
-            "00AA",
-            "-s",
-            "0" * 32,
-            "-o",
-            str(target),
-        ],
-    )
-    assert res.exit_code == 0, res.output
-    assert target.exists()
-    assert "00AA" in target.read_text(encoding="utf-8")
-
-
-def test_hex_replace_overwrites_existing(runner: CliRunner, font_with_extra: Path) -> None:
-    """Replacing a glyph updates its hex string."""
-    updated = "F" * 32
-    res = runner.invoke(
-        cli,
-        [
-            "hex",
-            "replace",
-            "-p",
-            str(font_with_extra),
-            "-c",
-            "00AA",
-            "-s",
-            updated,
-            "-o",
-            str(font_with_extra),
-        ],
-    )
-    assert res.exit_code == 0, res.output
-    assert updated in font_with_extra.read_text(encoding="utf-8")
-
-
-def test_hex_view_displays_glyph(runner: CliRunner, font_with_extra: Path) -> None:
-    """Viewing prints glyph details to the console."""
-    res = runner.invoke(cli, ["hex", "view", "-p", str(font_with_extra), "-c", "00AA"])
-    assert res.exit_code == 0, res.output
-    assert "Viewing" in res.output
-
-
-def test_hex_query_pure(runner: CliRunner, font_with_extra: Path) -> None:
-    """Pure query outputs only the hex string."""
-    res = runner.invoke(cli, ["hex", "query", "-p", str(font_with_extra), "-c", "00AA", "--pure"])
-    assert res.exit_code == 0, res.output
-    assert res.output.strip() == "0" * 32 or res.output.strip() == "F" * 32
-
-
-def test_hex_query_verbose(runner: CliRunner, font_with_extra: Path) -> None:
-    """Verbose query includes code point label."""
-    res = runner.invoke(cli, ["hex", "query", "-p", str(font_with_extra), "-c", "00AA"])
-    assert res.exit_code == 0, res.output
-    assert "U+00AA" in res.output
-
-
-def test_convert_page_hex2img(runner: CliRunner, font_file: Path, tmp_path: Path) -> None:
-    """Page hex to image conversion writes an image file."""
-    output_image = tmp_path / "out_page.png"
-    res = runner.invoke(
-        cli,
-        [
-            "convert",
-            "page",
-            "hex2img",
-            "-p",
-            str(font_file),
-            "-g",
-            "00",
-            "-o",
-            str(output_image),
-            "-c",
-            "transparent_and_white",
-        ],
-    )
-    assert res.exit_code == 0, res.output
-    assert output_image.exists()
-
-
-def test_convert_page_img2hex(runner: CliRunner, sample_glyphs: GlyphSet, tmp_path: Path) -> None:
-    """Page image back to hex regenerates glyph entries."""
-    page_image = tmp_path / "page.png"
-    save_page_image(sample_glyphs, "00", page_image, color_scheme="transparent_and_white")
-
-    out_hex = tmp_path / "extracted.hex"
-    res = runner.invoke(
-        cli,
-        [
-            "convert",
-            "page",
-            "img2hex",
-            "-p",
-            str(page_image),
-            "-g",
-            "00",
-            "-o",
-            str(out_hex),
-            "--no-auto_detect",
-            "-c",
-            "transparent_and_white",
-        ],
-    )
-    assert res.exit_code == 0, res.output
-    assert out_hex.exists()
-    assert "0000" in out_hex.read_text(encoding="utf-8")
-
-
-def test_convert_single_hex2img(
-    runner: CliRunner, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Single hex string can be rendered to an image."""
-
-    def fake_save_img(self, output, img_format="PNG", color_scheme=None):
-        outp = Path(output)
-        outp.write_bytes(b"PNG")
-        return outp
-
-    monkeypatch.setattr(Glyph, "save_img", fake_save_img)
-
-    out_img = tmp_path / "single.png"
-    res = runner.invoke(cli, ["convert", "single", "hex2img", "-s", "0" * 32, "-o", str(out_img)])
-    assert res.exit_code == 0, res.output
-    assert out_img.exists()
-
-
-def test_convert_single_img2hex(runner: CliRunner, tmp_path: Path) -> None:
-    """Single image can be converted to hex string."""
-    tiny = tmp_path / "tiny.png"
-    Img.new("RGBA", (16, 16), (0, 0, 0, 0)).save(tiny)
-
-    res = runner.invoke(
-        cli, ["convert", "single", "img2hex", "-p", str(tiny), "-c", "transparent_and_white"]
-    )
-    assert res.exit_code == 0, res.output

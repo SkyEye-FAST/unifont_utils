@@ -36,7 +36,7 @@ Repository = "https://github.com/SkyEye-FAST/unifont_utils"
 Issues = "https://github.com/SkyEye-FAST/unifont_utils/issues"
 
 [project.scripts]
-unifont-utils = "unifont_utils.console:cli"
+unifont-utils = "unifont_utils.cli:cli"
 
 [build-system]
 requires = ["hatchling>=1.27,<2"]
