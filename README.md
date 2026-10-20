@@ -9,7 +9,7 @@
 
 This project provides a set of tools for working with the GNU Unifont.
 
-**See the documentation at [Read the Docs](https://unifont-utils.readthedocs.io/)
+**See the documentation at [Read the Docs](https://unifont-utils.readthedocs.io/en/latest/)
 for more information.**
 
 ## Installation
@@ -85,6 +85,14 @@ uv sync --locked
 uv run --locked pytest
 uv run --locked ruff check .
 uv run --locked ruff format --check .
+```
+
+The documentation lives in `docs/`, with Chinese pages in `docs/zh` and English pages in
+`docs/en`. Preview both languages with:
+
+```shell
+uv sync --locked --group docs
+uv run --locked mkdocs serve
 ```
 
 ## License

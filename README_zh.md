@@ -9,7 +9,7 @@
 
 此项目提供一系列用于处理GNU Unifont字体的工具。
 
-**更多信息请见[Read the Docs上的文档](https://unifont-utils.readthedocs.io/)。**
+**更多信息请见[Read the Docs上的文档](https://unifont-utils.readthedocs.io/zh-cn/latest/)。**
 
 ## 安装
 
@@ -81,6 +81,13 @@ uv sync --locked
 uv run --locked pytest
 uv run --locked ruff check .
 uv run --locked ruff format --check .
+```
+
+文档位于`docs`目录，中文和英文页面分别在`docs/zh`与`docs/en`中。在本地预览两种语言的文档：
+
+```shell
+uv sync --locked --group docs
+uv run --locked mkdocs serve
 ```
 
 ## 协议

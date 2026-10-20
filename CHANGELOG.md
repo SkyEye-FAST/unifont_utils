@@ -17,6 +17,9 @@
   `convert font export/import-bdf/hex2text/text2hex/columns/images/overview` and
   `generate filler/braille/kinya`.
 - `unifont_t`, `unifont_t_sample` and `unifont_csur` download variants.
+- `print_glyph` and `print_diff` accept a Rich `console` to print to.
+- Chinese and English documentation, moved from the former `unifont_utils_doc`
+  repository into `docs/` and rewritten for the current API.
 
 ### Changed
 
