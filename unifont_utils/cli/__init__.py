@@ -6,6 +6,7 @@ import click
 
 from unifont_utils._version import __version__
 from unifont_utils.cli.convert import convert
+from unifont_utils.cli.generate import generate
 from unifont_utils.cli.hex import hex_group
 from unifont_utils.downloader import UnifontDownloader
 
@@ -72,5 +73,6 @@ def download(
 
 cli.add_command(hex_group)
 cli.add_command(convert)
+cli.add_command(generate)
 
 __all__ = ["cli"]
