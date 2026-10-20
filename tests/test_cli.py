@@ -83,41 +83,6 @@ def test_download_stubbed(
     assert res.exit_code == 0, res.output
 
 
-def test_edit_file_overwrite(
-    runner: CliRunner, font_file: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Editing a file overwrites in-place when flagged."""
-    from unifont_utils.editor import GlyphEditor
-
-    monkeypatch.setattr(GlyphEditor, "run", lambda self: None)
-
-    res = runner.invoke(cli, ["edit", "file", "-p", str(font_file), "--cp", "0000", "--overwrite"])
-    assert res.exit_code == 0, res.output
-    assert font_file.exists()
-
-
-def test_edit_str_command(runner: CliRunner, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Editing a raw hex string yields output."""
-    from unifont_utils.editor import GlyphEditor
-
-    monkeypatch.setattr(GlyphEditor, "run", lambda self: None)
-
-    res = runner.invoke(cli, ["edit", "str", "--cp", "0002", "-s", "0" * 32])
-    assert res.exit_code == 0, res.output
-    assert "Result" in res.output
-
-
-def test_edit_empty_command(runner: CliRunner, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Editing an empty glyph reports width and succeeds."""
-    from unifont_utils.editor import GlyphEditor
-
-    monkeypatch.setattr(GlyphEditor, "run", lambda self: None)
-
-    res = runner.invoke(cli, ["edit", "empty", "--cp", "0003", "-w", "8"])
-    assert res.exit_code == 0, res.output
-    assert "Glyph width" in res.output
-
-
 def test_hex_add_creates_new_file(runner: CliRunner, font_file: Path, tmp_path: Path) -> None:
     """Adding a glyph writes a new file with the entry."""
     target = tmp_path / "added.hex"

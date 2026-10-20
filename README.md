@@ -32,7 +32,9 @@ glyph = glyphs["0041"]
 print(glyph.hex_str)
 ```
 
-The command-line interface exposes editing, conversion, download, and direct `.hex` operations:
+The command-line interface exposes conversion, download, and direct `.hex` operations.
+Interactive terminal editing lives in the independent **UniPie** (`unipie`) project.
+This package no longer includes a TUI or an `edit` command:
 
 ```shell
 unifont-utils --help

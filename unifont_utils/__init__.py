@@ -5,7 +5,6 @@ from unifont_utils.colors import ColorScheme
 from unifont_utils.converter import Converter
 from unifont_utils.diff import diff_glyphs, print_diff
 from unifont_utils.downloader import UnifontDownloader
-from unifont_utils.editor import GlyphEditor, GlyphReplacer
 from unifont_utils.glyph import Glyph
 from unifont_utils.glyph_set import GlyphSet
 from unifont_utils.page_converter import hex_page_to_image, image_to_hex_page, save_page_image
@@ -21,8 +20,6 @@ __all__ = [
     "ColorScheme",
     "Converter",
     "Glyph",
-    "GlyphEditor",
-    "GlyphReplacer",
     "GlyphSet",
     "Pattern",
     "ReplacePattern",

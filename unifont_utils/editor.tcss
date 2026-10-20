@@ -1,9 +1,0 @@
-Screen {
-    align: center middle;
-}
-
-EditWidget,
-ReplaceWidget {
-    width: auto;
-    height: auto;
-}

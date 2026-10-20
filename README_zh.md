@@ -31,7 +31,9 @@ glyph = glyphs["0041"]
 print(glyph.hex_str)
 ```
 
-命令行工具支持编辑、转换、下载和直接操作 `.hex` 文件：
+命令行工具支持转换、下载和直接操作 `.hex` 文件。
+交互式终端编辑已拆分至独立的 **UniPie**（`unipie`）项目。
+本包不再包含 TUI 或 `edit` 命令：
 
 ```shell
 unifont-utils --help

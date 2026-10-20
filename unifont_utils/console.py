@@ -9,7 +9,6 @@ import click
 from unifont_utils._version import __version__
 from unifont_utils.base import Validator
 from unifont_utils.downloader import UnifontDownloader
-from unifont_utils.editor import GlyphEditor
 from unifont_utils.glyph import Glyph
 from unifont_utils.glyph_set import GlyphSet
 from unifont_utils.page_converter import image_to_hex_page, save_page_image
@@ -31,87 +30,6 @@ def output_path(font_path: str) -> str:
 @click.group()
 def cli() -> None:
     """Work with GNU Unifont glyphs, files, and page images."""
-
-
-@cli.group()
-def edit() -> None:
-    """Edit the Unifont .hex glyphs."""
-
-
-@edit.command(name="file")
-@click.option(
-    "--font_path",
-    "--path",
-    "-p",
-    required=True,
-    type=click.Path(exists=True),
-    help="The path to the Unifont .hex file.",
-)
-@click.option("--code_point", "--cp", "-c", required=True, type=str, help="The code point to edit.")
-@click.option(
-    "--output",
-    "-o",
-    default=None,
-    help="Output file path for the edited font. If provided, --overwrite is ignored.",
-)
-@click.option(
-    "--overwrite/--no-overwrite",
-    default=False,
-    show_default=True,
-    help="Overwrite the original .hex file when no --output is given.",
-)
-def hex_file(font_path: str, code_point: str, output: str | None, overwrite: bool) -> None:
-    """Edit a code point in the Unifont .hex file."""
-    click.echo(f"Editing Unifont .hex file: {font_path}")
-    display_cp = Validator.code_point_display(code_point)
-    click.echo(f"Editing code point: {display_cp}\n")
-    output = _resolve_output(font_path, output, overwrite)
-
-    glyphs = GlyphSet.load_hex_file(font_path)
-    GlyphEditor(glyphs[code_point]).run()
-    glyphs.save_hex_file(output)
-
-    click.echo(f"\nOutput saved to: {output}")
-
-
-@edit.command(name="str")
-@click.option("--code_point", "--cp", required=True, type=str, help="The code point to edit.")
-@click.option(
-    "--str",
-    "--hex_str",
-    "--hex",
-    "-s",
-    "hex_string",
-    required=True,
-    type=str,
-    help="The .hex format string to edit.",
-)
-def hex_str(code_point: str, hex_string: str) -> None:
-    """Edit a single Unifont .hex format string."""
-    display_cp = Validator.code_point_display(code_point)
-    click.echo(f"Editing code point: {display_cp}")
-
-    click.echo(f"Editing .hex format string: {hex_string}")
-    glyph = Glyph.init_from_hex(code_point, hex_string)
-    GlyphEditor(glyph).run()
-
-    click.echo(f"\nResult: {glyph.hex_str}\n")
-
-
-@edit.command()
-@click.option("--code_point", "--cp", required=True, type=str, help="The code point to edit.")
-@click.option("--width", "-w", default=16, type=int, help="The width of the glyph.")
-def empty(code_point: str, width: int) -> None:
-    """Create an empty Unifont glyph for editing."""
-    display_cp = Validator.code_point_display(code_point)
-    click.echo(f"Editing code point: {display_cp}")
-    click.echo(f"Glyph width: {width}")
-
-    glyph = Glyph.init_from_hex(code_point, "0" * (width * 4))
-    GlyphEditor(glyph).run()
-
-    click.echo(f"\nResult: {glyph.hex_str}\n")
-    glyph.print_glyph(display_hex=True, display_bin=True)
 
 
 @cli.group(name="hex")

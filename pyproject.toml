@@ -24,7 +24,6 @@ classifiers = [
 ]
 dependencies = [
     "pillow>=10.0",
-    "textual>=0.80.0",
     "click>=8.1.0",
     "requests>=2.31",
     "rich>=13.9",
