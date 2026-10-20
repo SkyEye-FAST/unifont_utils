@@ -27,6 +27,7 @@ dependencies = [
     "click>=8.1.0",
     "requests>=2.31",
     "rich>=13.9",
+    "fonttools>=4.60",
 ]
 
 [project.urls]

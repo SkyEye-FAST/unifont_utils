@@ -1,0 +1,145 @@
+"""BDF, hexdraw, OpenType and image exports, checked with independent readers."""
+
+from io import BytesIO
+
+import pytest
+from click.testing import CliRunner
+from fontTools.ttLib import TTFont
+from PIL import Image, ImageFont
+from PIL.BdfFontFile import BdfFontFile
+
+from unifont_utils import GlyphSet
+from unifont_utils.cli import cli
+from unifont_utils.formats.bdf import from_bdf, to_bdf
+from unifont_utils.formats.hexdraw import from_hexdraw, to_hexdraw
+from unifont_utils.formats.image import save_glyph_images, save_plane_image
+from unifont_utils.formats.opentype import save_opentype
+
+
+@pytest.fixture()
+def glyphs():
+    return GlyphSet(
+        [
+            ("0020", "0" * 32),
+            ("0041", "80" + "00" * 15),
+            ("0300", "0080" + "0000" * 15),
+            ("01F600", "8001" * 16),
+        ]
+    )
+
+
+def test_bdf_round_trip(glyphs):
+    text = to_bdf(glyphs)
+    assert from_bdf(text) == glyphs
+    assert "ENCODING 128512\n" in text
+    parsed = BdfFontFile(BytesIO(text.encode("ascii")))
+    assert parsed.glyph[65][0] == (8, 0)
+    assert sum(pixel != 0 for pixel in parsed.glyph[65][3].getdata()) == 1
+
+
+def test_bdf_places_bounding_boxes_in_the_cell():
+    text = (
+        "STARTFONT 2.1\nFONT_ASCENT 14\nCHARS 2\n"
+        "STARTCHAR A\nENCODING 65\nDWIDTH 8 0\nBBX 3 2 2 9\nBITMAP\nA0\nE0\nENDCHAR\n"
+        "STARTCHAR unencoded\nENCODING -1\nDWIDTH 8 0\nBBX 1 1 0 0\nBITMAP\n80\nENDCHAR\n"
+        "ENDFONT\n"
+    )
+    assert str(*from_bdf(text)) == "0041:00000028380000000000000000000000"
+    for metrics in (
+        "DWIDTH 8 0\nBBX 3 2 -1 9",
+        "DWIDTH 8 0\nBBX 3 2 2 13",
+        "DWIDTH 9 0\nBBX 3 2 2 9",
+    ):
+        with pytest.raises(ValueError):
+            from_bdf(text.replace("DWIDTH 8 0\nBBX 3 2 2 9", metrics))
+
+
+def test_hexdraw_round_trip(glyphs):
+    text = to_hexdraw(glyphs)
+    assert "0041:\t#-------\n\t--------\n" in text
+    assert from_hexdraw(text) == glyphs
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["0041:\t#-------\n", "0041:\tXXXXXXXX\n" + "\t--------\n" * 15, "\t--------\n"],
+)
+def test_hexdraw_rejects_malformed_glyphs(text):
+    with pytest.raises(ValueError):
+        from_hexdraw(text)
+
+
+@pytest.mark.parametrize("font_format", ["ttf", "otf"])
+def test_opentype_metrics_and_rendering(glyphs, tmp_path, font_format):
+    path = tmp_path / f"font.{font_format}"
+    save_opentype(
+        glyphs,
+        path,
+        family="Test Pixel",
+        font_format=font_format,
+        combining={"0300": -8},
+        nonprinting=["0020"],
+    )
+    with TTFont(path) as font:
+        assert font.getBestCmap() == {int(code, 16): f"uni{code}" for code in glyphs.code_points}
+        metrics = font["hmtx"].metrics
+        assert metrics["uni0041"] == (512, 0)
+        assert metrics["uni01F600"][0] == 1024
+        assert metrics["uni0300"] == metrics["uni0020"] == (0, 0)
+    mask = ImageFont.truetype(str(path), 16).getmask("A")
+    assert sum(mask) == 255  # one source pixel renders as one filled pixel
+
+
+def test_opentype_rejects_too_many_glyphs(tmp_path):
+    glyphs = GlyphSet((code, "0" * 32) for code in range(0xFFFF))
+    with pytest.raises(ValueError, match="65534"):
+        save_opentype(glyphs, tmp_path / "font.otf", font_format="otf")
+
+
+def test_image_exports_keep_code_point_positions(tmp_path):
+    glyphs = GlyphSet([("0001", "80" + "00" * 15), ("010002", "0001" + "0000" * 15)])
+    save_glyph_images(glyphs, tmp_path / "glyphs", "PNG")
+    with Image.open(tmp_path / "glyphs" / "U+0001.png") as image:
+        assert image.size == (8, 16)
+    save_plane_image(glyphs, tmp_path / "plane.png", 1)
+    with Image.open(tmp_path / "plane.png") as image:
+        assert image.getpixel((2 * 16 + 15, 0)) == 0
+        assert image.getpixel((1 * 16, 0)) != 0
+
+
+def test_convert_font_commands(glyphs, tmp_path):
+    def run(*args):
+        result = CliRunner().invoke(cli, ["convert", "font", *map(str, args)])
+        assert result.exit_code == 0, result.output
+
+    source, result = tmp_path / "font.hex", tmp_path / "result.hex"
+    glyphs.save_hex_file(source)
+    run("export", "--format", "bdf", "-p", source, "-o", tmp_path / "font.bdf")
+    run("import-bdf", "-p", tmp_path / "font.bdf", "-o", result)
+    assert GlyphSet.load_hex_file(result) == glyphs
+    run("hex2text", "-p", source, "-o", tmp_path / "font.txt")
+    run("text2hex", "-p", tmp_path / "font.txt", "-o", result)
+    assert GlyphSet.load_hex_file(result) == glyphs
+
+    combining = tmp_path / "combining.txt"
+    combining.write_text("0300:-8\n", encoding="utf-8")
+    run(
+        "export",
+        "--format",
+        "otf",
+        "-p",
+        source,
+        "-o",
+        tmp_path / "font.otf",
+        "--combining",
+        combining,
+    )
+    with TTFont(tmp_path / "font.otf") as font:
+        assert font["hmtx"].metrics["uni0300"][0] == 0
+
+    run("columns", "-p", source, "-o", tmp_path / "columns.txt")
+    assert (tmp_path / "columns.txt").read_text(encoding="utf-8").startswith("0020:" + "00" * 16)
+    run("images", "-p", source, "-d", tmp_path / "images")
+    assert len(list((tmp_path / "images").glob("U+*.bmp"))) == 4
+    run("overview", "-p", source, "-o", tmp_path / "plane.png")
+    assert (tmp_path / "plane.png").exists()

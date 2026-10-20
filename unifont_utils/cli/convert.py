@@ -1,6 +1,8 @@
 # @Author: SkyEye_FAST <skyeyefast@foxmail.com>
 # @Copyright: Copyright (C) 2024-2026 SkyEye_FAST
-"""``convert`` commands: glyph and page images."""
+"""``convert`` commands: images, pages and other font formats."""
+
+from pathlib import Path
 
 import click
 
@@ -12,10 +14,20 @@ from unifont_utils.cli._options import (
     output_path,
 )
 from unifont_utils.colors import ColorScheme
-from unifont_utils.formats.image import load_glyph_image, save_glyph_image
+from unifont_utils.formats.bdf import load_bdf_file, save_bdf_file
+from unifont_utils.formats.hexdraw import from_hexdraw, to_hexdraw
+from unifont_utils.formats.image import (
+    load_glyph_image,
+    save_glyph_image,
+    save_glyph_images,
+    save_plane_image,
+)
+from unifont_utils.formats.opentype import save_opentype
 from unifont_utils.formats.page import image_to_hex_page, save_page_image
+from unifont_utils.formats.tables import read_combining
 from unifont_utils.glyph import Glyph
 from unifont_utils.glyph_set import GlyphSet
+from unifont_utils.operations import column_hex
 
 page_option = click.option(
     "--page", "-g", required=True, help="Hexadecimal page number, such as 00 or 4E."
@@ -24,7 +36,7 @@ page_option = click.option(
 
 @click.group()
 def convert() -> None:
-    """Convert glyphs to and from images."""
+    """Convert glyphs to and from images and other font formats."""
 
 
 @convert.group()
@@ -85,3 +97,105 @@ def page_img2hex(path: str, page: str, output: str, color_scheme: str | None) ->
     glyphs = image_to_hex_page(path, page, color_scheme=color_scheme)
     glyphs.save_hex_file(output)
     click.echo(f"Extracted {len(glyphs)} glyphs to: {output}")
+
+
+@convert.group()
+def font() -> None:
+    """Convert .hex files to and from other font, text and image formats."""
+
+
+@font.command(name="images")
+@input_path()
+@click.option("--directory", "-d", required=True, type=click.Path(file_okay=False))
+@click.option(
+    "--format",
+    "-f",
+    "img_format",
+    type=click.Choice(["BMP", "PNG"], case_sensitive=False),
+    default="BMP",
+    show_default=True,
+)
+def font_images(path: str, directory: str, img_format: str) -> None:
+    """Save every glyph as U+<code point> image in a directory."""
+    save_glyph_images(GlyphSet.load_hex_file(path), directory, img_format)
+
+
+@font.command(name="overview")
+@input_path()
+@output_path
+@click.option("--plane", type=click.IntRange(0, 16), default=0, show_default=True)
+def font_overview(path: str, output: str, plane: int) -> None:
+    """Draw a whole Unicode plane in a 4096x4096 image."""
+    save_plane_image(GlyphSet.load_hex_file(path), output, plane)
+
+
+@font.command(name="columns")
+@input_path()
+@output_path
+def font_columns(path: str, output: str) -> None:
+    """Save glyphs column by column for display controllers, as GNU unihexpose does."""
+    records = (f"{g.code_point}:{column_hex(g)}\n" for g in GlyphSet.load_hex_file(path))
+    Path(output).write_text("".join(records), encoding="utf-8", newline="\n")
+
+
+@font.command(name="hex2text")
+@input_path()
+@output_path
+def font_hex2text(path: str, output: str) -> None:
+    """Convert a .hex file to GNU hexdraw text."""
+    text = to_hexdraw(GlyphSet.load_hex_file(path))
+    Path(output).write_text(text, encoding="utf-8", newline="\n")
+
+
+@font.command(name="text2hex")
+@input_path("Input GNU hexdraw text file.")
+@output_path
+def font_text2hex(path: str, output: str) -> None:
+    """Convert GNU hexdraw text to a .hex file."""
+    from_hexdraw(Path(path).read_text(encoding="utf-8")).save_hex_file(output)
+
+
+@font.command(name="import-bdf")
+@input_path("Input BDF font.")
+@output_path
+def font_import_bdf(path: str, output: str) -> None:
+    """Convert a BDF font whose glyphs fit 8x16 or 16x16 cells to a .hex file."""
+    load_bdf_file(path).save_hex_file(output)
+
+
+@font.command(name="export")
+@input_path()
+@output_path
+@click.option("--format", "font_format", required=True, type=click.Choice(["bdf", "ttf", "otf"]))
+@click.option("--family", default="Unifont", show_default=True, help="Font family name.")
+@click.option(
+    "--combining",
+    type=click.Path(exists=True, dir_okay=False),
+    help="TTF/OTF: GNU Unifont combining.txt, for offsets and zero advance widths.",
+)
+@click.option(
+    "--nonprinting",
+    type=click.Path(exists=True, dir_okay=False),
+    help="TTF/OTF: .hex file of nonprinting glyphs, for zero advance widths.",
+)
+def font_export(
+    path: str,
+    output: str,
+    font_format: str,
+    family: str,
+    combining: str | None,
+    nonprinting: str | None,
+) -> None:
+    """Convert a .hex file to BDF, TrueType or CFF OpenType."""
+    glyphs = GlyphSet.load_hex_file(path)
+    if font_format == "bdf":
+        save_bdf_file(glyphs, output, family)
+        return
+    save_opentype(
+        glyphs,
+        output,
+        family=family,
+        font_format=font_format,
+        combining=read_combining(combining) if combining else None,
+        nonprinting=GlyphSet.load_hex_file(nonprinting).code_points if nonprinting else (),
+    )

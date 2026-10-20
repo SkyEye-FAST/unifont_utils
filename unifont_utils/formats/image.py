@@ -1,6 +1,6 @@
 # @Author: SkyEye_FAST <skyeyefast@foxmail.com>
 # @Copyright: Copyright (C) 2024-2026 SkyEye_FAST
-"""Glyph images."""
+"""Glyph images: one image per glyph, or a whole Unicode plane in one image."""
 
 from pathlib import Path
 
@@ -9,6 +9,7 @@ from PIL import Image
 from unifont_utils.base import CodePoint, FilePath
 from unifont_utils.colors import ColorScheme
 from unifont_utils.glyph import Glyph
+from unifont_utils.glyph_set import GlyphSet
 
 # BMP files have no transparency, so transparent schemes are saved with an opaque background.
 _OPAQUE = {
@@ -57,4 +58,31 @@ def save_glyph_image(
         image.save(file_path, img_format)
 
 
-__all__ = ["load_glyph_image", "save_glyph_image"]
+def save_glyph_images(
+    glyphs: GlyphSet,
+    directory: FilePath,
+    img_format: str = "BMP",
+    color_scheme: str | ColorScheme = ColorScheme.BLACK_AND_WHITE,
+) -> None:
+    """Save every glyph as ``U+<code point>.<format>`` in a directory."""
+    directory = Path(directory)
+    directory.mkdir(parents=True, exist_ok=True)
+    for glyph in glyphs:
+        path = directory / f"U+{glyph.code_point}.{img_format.lower()}"
+        save_glyph_image(glyph, path, color_scheme, img_format)
+
+
+def save_plane_image(glyphs: GlyphSet, file_path: FilePath, plane: int = 0) -> None:
+    """Save a 4096x4096 black-on-white image of a plane, a 16x16 cell per code point."""
+    with Image.new("1", (4096, 4096), 1) as image:
+        for glyph in glyphs:
+            code = int(glyph.code_point, 16)
+            if code >> 16 != plane:
+                continue
+            with Image.new("1", (glyph.width, 16)) as bitmap:
+                bitmap.putdata([0 if pixel else 255 for pixel in glyph.data])
+                image.paste(bitmap, ((code & 0xFF) * 16, (code >> 8 & 0xFF) * 16))
+        image.save(file_path)
+
+
+__all__ = ["load_glyph_image", "save_glyph_image", "save_glyph_images", "save_plane_image"]
