@@ -19,7 +19,7 @@ class _Group(click.Group):
             return super().invoke(ctx)
         except KeyError as exc:
             raise click.ClickException(str(exc.args[0])) from exc
-        except (OSError, RuntimeError, ValueError) as exc:
+        except (OSError, ValueError) as exc:
             raise click.ClickException(str(exc)) from exc
 
 

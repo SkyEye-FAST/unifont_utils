@@ -87,13 +87,13 @@ class UnifontDownloader:
         """Return the latest released version.
 
         Raises:
-            RuntimeError: If the release index lists no supported version.
+            ValueError: If the release index lists no supported version.
         """
         response = requests.get(self.BASE_URL, headers=self.HEADERS, timeout=self.timeout)
         response.raise_for_status()
         versions = self.parse_versions(response.text)
         if not versions:
-            raise RuntimeError("Unable to determine the latest Unifont version.")
+            raise ValueError("Unable to determine the latest Unifont version.")
         return versions[-1]
 
     def build_download_url(self, version: str, *, variant: str | None = None) -> str:

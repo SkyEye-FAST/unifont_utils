@@ -25,8 +25,9 @@ def run(*args: str) -> str:
     return result.output
 
 
-def test_version():
+def test_version_and_help():
     assert __version__ in run("--version")
+    assert "Error" not in run("hex", "add", "--help")
 
 
 def test_hex_edit_commands(font: Path):
