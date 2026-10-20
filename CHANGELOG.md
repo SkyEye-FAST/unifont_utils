@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.8.0] - 2026-10-20
 
 ### Added
 
@@ -58,3 +58,5 @@
   operators.
 - The Textual editor, now the independent UniPie project, with the `edit` command,
   `GlyphEditor`, `GlyphReplacer` and the Textual dependency.
+
+## [Unreleased]
