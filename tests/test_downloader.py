@@ -29,7 +29,7 @@ def test_parse_versions_keeps_supported_versions_in_order():
     assert UnifontDownloader.parse_versions(html) == ["7.0.01", "17.0.03", "17.0.05", "18.0.01"]
 
 
-@pytest.mark.parametrize("variant", ["unifont_jp", "unifont_upper"])
+@pytest.mark.parametrize("variant", ["unifont_jp", "unifont_t", "unifont_t_sample", "unifont_csur"])
 def test_build_download_url(variant):
     assert UnifontDownloader().build_download_url("18.0.01", variant=variant) == (
         f"https://unifoundry.com/pub/unifont/unifont-18.0.01/font-builds/{variant}-18.0.01.hex.gz"

@@ -30,9 +30,12 @@ class UnifontDownloader:
     ALLOWED_VARIANTS = (
         "unifont",
         "unifont_all",
+        "unifont_csur",
         "unifont_jp",
         "unifont_jp_sample",
         "unifont_sample",
+        "unifont_t",
+        "unifont_t_sample",
         "unifont_upper",
         "unifont_upper_sample",
     )
