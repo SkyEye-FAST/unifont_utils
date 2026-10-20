@@ -2,7 +2,13 @@
 # @Copyright: Copyright (C) 2024-2026 SkyEye_FAST
 """Comparison, selection, statistics and bitmap transformations of glyphs."""
 
+from bisect import bisect_left, bisect_right
+from collections import Counter
+from collections.abc import Iterable, Mapping
+
+from unifont_utils.base import CodePoint, CodePoints, code_point_value, normalize_code_point
 from unifont_utils.glyph import Glyph
+from unifont_utils.glyph_set import GlyphSet
 
 
 def diff_glyphs(glyph_a: Glyph | str, glyph_b: Glyph | str) -> list[str]:
@@ -21,4 +27,139 @@ def diff_glyphs(glyph_a: Glyph | str, glyph_b: Glyph | str) -> list[str]:
     return [marks[pair] for pair in zip(a.data, b.data, strict=True)]
 
 
-__all__ = ["diff_glyphs"]
+def diff_glyph_sets(before: GlyphSet, after: GlyphSet) -> dict[str, list[str]]:
+    """Return the code points added, removed and changed between two sets."""
+    return {
+        "added": [code for code in after.code_points if code not in before],
+        "removed": [code for code in before.code_points if code not in after],
+        "changed": [
+            glyph.code_point for glyph in before if after.get(glyph.code_point, glyph) != glyph
+        ],
+    }
+
+
+def merge_glyph_sets(*glyph_sets: GlyphSet) -> GlyphSet:
+    """Merge sets into a new set; later sets override earlier ones, as in GNU hexmerge."""
+    result = GlyphSet()
+    for glyphs in glyph_sets:
+        for glyph in glyphs:
+            result.set_glyph(glyph.copy())
+    return result
+
+
+def select_range(glyphs: GlyphSet, start: CodePoint, end: CodePoint) -> GlyphSet:
+    """Copy the glyphs of an inclusive code point range."""
+    first, last = code_point_value(start), code_point_value(end)
+    return GlyphSet(
+        glyph.copy() for glyph in glyphs if first <= code_point_value(glyph.code_point) <= last
+    )
+
+
+def select_hangul(glyphs: GlyphSet, *, ksx: bool = False) -> GlyphSet:
+    """Copy Hangul syllables without a final consonant, or the 2350 KS X 1001 syllables."""
+    result = GlyphSet()
+    for glyph in select_range(glyphs, "AC00", "D7A3"):
+        if ksx:
+            # Other syllables encode as eight-byte KS X 1001 Annex 3 sequences.
+            selected = len(glyph.character.encode("euc_kr")) == 2
+        else:
+            selected = (code_point_value(glyph.code_point) - 0xAC00) % 28 == 0
+        if selected:
+            result.add_glyph(glyph)
+    return result
+
+
+def page_counts(glyphs: GlyphSet) -> dict[int, int]:
+    """Count glyphs in each 256-code-point page."""
+    return dict(Counter(code_point_value(code) >> 8 for code in glyphs.code_points))
+
+
+def coverage(
+    glyphs: GlyphSet, blocks: Iterable[tuple[CodePoint, CodePoint, str]]
+) -> list[dict[str, str | int]]:
+    """Count glyphs in each inclusive ``(start, end, name)`` block."""
+    codes = [code_point_value(code) for code in glyphs.code_points]
+    result: list[dict[str, str | int]] = []
+    for start, end, name in blocks:
+        first, last = code_point_value(start), code_point_value(end)
+        defined = bisect_right(codes, last) - bisect_left(codes, first)
+        result.append(
+            {
+                "name": name,
+                "start": first,
+                "end": last,
+                "defined": defined,
+                "total": last - first + 1,
+            }
+        )
+    return result
+
+
+def rotate_glyph(glyph: Glyph, quarter_turns: int = 1) -> Glyph:
+    """Return a 16x16 copy rotated clockwise; 8x16 glyphs are centered first."""
+    padding = [0] * ((16 - glyph.width) // 2)
+    source = glyph.data
+    data = [
+        pixel
+        for y in range(16)
+        for pixel in padding + source[y * glyph.width : (y + 1) * glyph.width] + padding
+    ]
+    for _ in range(quarter_turns % 4):
+        data = [data[(15 - x) * 16 + y] for y in range(16) for x in range(16)]
+    return Glyph.from_data(glyph.code_point, data)
+
+
+def add_combining_circles(
+    glyphs: GlyphSet, offsets: Mapping[CodePoint, int], nonprinting: CodePoints = ()
+) -> GlyphSet:
+    """Copy a set and draw GNU Unifont's dashed circle onto its combining glyphs.
+
+    Args:
+        glyphs: Source glyphs.
+        offsets: Combining code points and their horizontal pixel offsets, as listed in
+            GNU Unifont's ``combining.txt``.
+        nonprinting: Code points that never receive a circle.
+    """
+    circled = {normalize_code_point(code): offset for code, offset in offsets.items()}
+    for code in [*nonprinting, "01107F", "01D1A0"]:
+        circled.pop(normalize_code_point(code), None)
+    result = glyphs.copy()
+    for glyph in result:
+        if glyph.code_point not in circled:
+            continue
+        shift = 0 if glyph.width == 8 else 8 if circled[glyph.code_point] >= -8 else 4
+        digits = glyph.width // 4
+        rows = [int(glyph.hex_str[y * digits : (y + 1) * digits], 16) for y in range(16)]
+        for y, pattern in ((6, 0x24), (8, 0x42), (10, 0x24)):
+            rows[y] |= pattern << shift
+        glyph.hex_str = "".join(f"{row:0{digits}X}" for row in rows)
+    return result
+
+
+def column_hex(glyph: Glyph) -> str:
+    """Serialize a glyph column by column for display controllers, as GNU unihexpose does.
+
+    The top eight rows are written first, then the bottom eight. Each column byte holds
+    the top pixel in its most significant bit. The result is not a row-major ``.hex``
+    bitmap.
+    """
+    data = glyph.data
+    return "".join(
+        f"{sum(data[(top + y) * glyph.width + x] << (7 - y) for y in range(8)):02X}"
+        for top in (0, 8)
+        for x in range(glyph.width)
+    )
+
+
+__all__ = [
+    "add_combining_circles",
+    "column_hex",
+    "coverage",
+    "diff_glyph_sets",
+    "diff_glyphs",
+    "merge_glyph_sets",
+    "page_counts",
+    "rotate_glyph",
+    "select_hangul",
+    "select_range",
+]

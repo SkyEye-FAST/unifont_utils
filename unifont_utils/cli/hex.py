@@ -1,20 +1,34 @@
 # @Author: SkyEye_FAST <skyeyefast@foxmail.com>
 # @Copyright: Copyright (C) 2024-2026 SkyEye_FAST
-"""``hex`` commands: query and edit ``.hex`` files."""
+"""``hex`` commands: query, edit and process ``.hex`` files."""
 
+import json
+from collections import Counter
 from pathlib import Path
 
 import click
 
 from unifont_utils.base import format_code_point
-from unifont_utils.cli._options import code_point, hex_string, input_path
+from unifont_utils.cli._options import code_point, hex_string, input_path, output_path
 from unifont_utils.display import print_glyph
+from unifont_utils.formats.hex import check_hex_file
+from unifont_utils.formats.tables import read_blocks, read_combining
 from unifont_utils.glyph_set import GlyphSet
+from unifont_utils.operations import (
+    add_combining_circles,
+    coverage,
+    diff_glyph_sets,
+    merge_glyph_sets,
+    page_counts,
+    rotate_glyph,
+    select_hangul,
+    select_range,
+)
 
 
 @click.group(name="hex")
 def hex_group() -> None:
-    """Query and edit .hex files."""
+    """Query, edit and process .hex files."""
 
 
 def _edit_output(function):
@@ -99,3 +113,110 @@ def hex_query(path: str, code_point: str, pure: bool) -> None:
     """Print the .hex bitmap of a glyph."""
     glyph = GlyphSet.load_hex_file(path)[code_point]
     click.echo(glyph.hex_str if pure else f"{glyph.label}: {glyph.hex_str}")
+
+
+@hex_group.command(name="check")
+@input_path()
+def hex_check(path: str) -> None:
+    """Check for malformed, duplicate and unsorted records; exit with 1 if any are found."""
+    issues = check_hex_file(path)
+    if issues:
+        raise click.ClickException("\n".join(issues))
+    click.echo("The file is valid and sorted, with no duplicate code points.")
+
+
+@hex_group.command(name="merge")
+@click.argument("paths", nargs=-1, required=True, type=click.Path(exists=True, dir_okay=False))
+@output_path
+def hex_merge(paths: tuple[str, ...], output: str) -> None:
+    """Merge files in order; glyphs in later files replace earlier ones."""
+    merge_glyph_sets(*map(GlyphSet.load_hex_file, paths)).save_hex_file(output)
+
+
+@hex_group.command(name="subset")
+@input_path()
+@click.option("--start", required=True, help="First code point of the range.")
+@click.option("--end", required=True, help="Last code point of the range.")
+@output_path
+def hex_subset(path: str, start: str, end: str, output: str) -> None:
+    """Extract an inclusive code point range."""
+    select_range(GlyphSet.load_hex_file(path), start, end).save_hex_file(output)
+
+
+@hex_group.command(name="stats")
+@input_path()
+@click.option(
+    "--blocks",
+    type=click.Path(exists=True, dir_okay=False),
+    help="Unicode Blocks.txt, to report the glyphs defined in each block.",
+)
+def hex_stats(path: str, blocks: str | None) -> None:
+    """Print glyph counts by width, by page and optionally by block as JSON."""
+    glyphs = GlyphSet.load_hex_file(path)
+    report: dict[str, object] = {
+        "glyphs": len(glyphs),
+        "widths": dict(sorted(Counter(glyph.width for glyph in glyphs).items())),
+        "pages": {f"{page:04X}": count for page, count in page_counts(glyphs).items()},
+    }
+    if blocks:
+        report["blocks"] = coverage(glyphs, read_blocks(blocks))
+    click.echo(json.dumps(report, ensure_ascii=False, indent=2))
+
+
+@hex_group.command(name="diff")
+@click.argument("before", type=click.Path(exists=True, dir_okay=False))
+@click.argument("after", type=click.Path(exists=True, dir_okay=False))
+def hex_diff(before: str, after: str) -> None:
+    """Print the code points added, removed and changed between two files as JSON."""
+    changes = diff_glyph_sets(GlyphSet.load_hex_file(before), GlyphSet.load_hex_file(after))
+    click.echo(json.dumps(changes, indent=2))
+
+
+@hex_group.command(name="rotate")
+@input_path()
+@click.option(
+    "--turns",
+    "-n",
+    type=int,
+    default=1,
+    show_default=True,
+    help="Clockwise quarter turns; 0 only centers 8x16 glyphs in 16x16 cells.",
+)
+@output_path
+def hex_rotate(path: str, turns: int, output: str) -> None:
+    """Rotate every glyph."""
+    glyphs = GlyphSet.load_hex_file(path)
+    GlyphSet(rotate_glyph(glyph, turns) for glyph in glyphs).save_hex_file(output)
+
+
+@hex_group.command(name="circles")
+@input_path()
+@click.option(
+    "--combining",
+    required=True,
+    type=click.Path(exists=True, dir_okay=False),
+    help="GNU Unifont combining.txt listing combining code points and offsets.",
+)
+@click.option(
+    "--nonprinting",
+    type=click.Path(exists=True, dir_okay=False),
+    help=".hex file of nonprinting glyphs that get no circle.",
+)
+@output_path
+def hex_circles(path: str, combining: str, nonprinting: str | None, output: str) -> None:
+    """Draw dashed circles on combining glyphs, as GNU Unifont does."""
+    excluded = GlyphSet.load_hex_file(nonprinting).code_points if nonprinting else []
+    glyphs = GlyphSet.load_hex_file(path)
+    add_combining_circles(glyphs, read_combining(combining), excluded).save_hex_file(output)
+
+
+@hex_group.command(name="hangul")
+@input_path()
+@click.option(
+    "--kind", type=click.Choice(["no-final", "ksx1001"]), default="no-final", show_default=True
+)
+@output_path
+def hex_hangul(path: str, kind: str, output: str) -> None:
+    """Extract Hangul syllables without a final consonant, or the KS X 1001 syllables."""
+    glyphs = GlyphSet.load_hex_file(path)
+    select_hangul(glyphs, ksx=kind == "ksx1001").save_hex_file(output)
