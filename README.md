@@ -22,24 +22,58 @@ pip install unifont-utils
 
 ## Quick start
 
-Use the public Python API to load and inspect a GNU Unifont `.hex` file:
+Load a GNU Unifont `.hex` file, edit a glyph and save the file:
 
 ```python
-from unifont_utils import GlyphSet
+from unifont_utils import Glyph, GlyphSet, print_glyph
 
 glyphs = GlyphSet.load_hex_file("unifont.hex")
 glyph = glyphs["0041"]
-print(glyph.hex_str)
+print(glyph.hex_str, glyph.width, glyph.unicode_name)
+print_glyph(glyph)
+
+glyphs.set_glyph(Glyph("E000", "00" * 16))
+glyphs.save_hex_file("edited.hex")
 ```
 
-The command-line interface exposes conversion, download, and direct `.hex` operations.
+The package is organized in layers:
+
+| Module | Contents |
+| --- | --- |
+| `unifont_utils` | Core model: `Glyph`, `GlyphSet`, `ColorScheme`, patterns, `print_glyph`, `print_diff` |
+| `unifont_utils.operations` | Merging, range and Hangul selection, statistics, diffs, rotation, combining circles |
+| `unifont_utils.generators` | Code point boxes, Braille and Kinya glyphs, matching the GNU Unifont programs |
+| `unifont_utils.formats` | Glyph and page images, BDF, GNU hexdraw text, TrueType/CFF OpenType, `.hex` checks |
+| `unifont_utils.downloader` | Downloading official Unifont releases |
+| `unifont_utils.cli` | The `unifont-utils` command |
+
+```python
+from unifont_utils.formats import save_opentype, save_page_image
+from unifont_utils.operations import select_range
+
+latin = select_range(glyphs, "0020", "007E")
+save_page_image(glyphs, "4E", "page.png")
+save_opentype(latin, "latin.otf", font_format="otf")
+```
+
 Interactive terminal editing lives in the independent **UniPie** (`unipie`) project.
-This package no longer includes a TUI or an `edit` command:
+
+## Command line
 
 ```shell
 unifont-utils --help
+unifont-utils download  # The latest official release
 unifont-utils hex query --path unifont.hex --code_point 0041 --pure
+unifont-utils hex merge base.hex overrides.hex --output merged.hex
+unifont-utils hex subset --path merged.hex --start 0020 --end 007E --output latin.hex
+unifont-utils convert page hex2img --path unifont.hex --page 4E --output page.png
+unifont-utils convert font export --path latin.hex --format otf --output latin.otf
+unifont-utils generate filler --range E000 E0FF --output filler.hex
 ```
+
+The `hex` group queries, edits, checks and processes `.hex` files. The `convert` group
+handles images, unihex2bmp pages, BDF, hexdraw text and OpenType fonts. The `generate`
+group creates glyphs by algorithm.
 
 ## Development
 

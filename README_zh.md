@@ -21,28 +21,60 @@ pip install unifont-utils
 
 ## 快速开始
 
-通过统一的 Python 公共 API 读取并查询 GNU Unifont `.hex` 文件：
+读取GNU Unifont的`.hex`文件，编辑字形后保存：
 
 ```python
-from unifont_utils import GlyphSet
+from unifont_utils import Glyph, GlyphSet, print_glyph
 
 glyphs = GlyphSet.load_hex_file("unifont.hex")
 glyph = glyphs["0041"]
-print(glyph.hex_str)
+print(glyph.hex_str, glyph.width, glyph.unicode_name)
+print_glyph(glyph)
+
+glyphs.set_glyph(Glyph("E000", "00" * 16))
+glyphs.save_hex_file("edited.hex")
 ```
 
-命令行工具支持转换、下载和直接操作 `.hex` 文件。
-交互式终端编辑已拆分至独立的 **UniPie**（`unipie`）项目。
-本包不再包含 TUI 或 `edit` 命令：
+本包按层次组织：
+
+| 模块 | 内容 |
+| --- | --- |
+| `unifont_utils` | 核心模型：`Glyph`、`GlyphSet`、`ColorScheme`、图案、`print_glyph`、`print_diff` |
+| `unifont_utils.operations` | 合并、范围与谚文提取、统计、差异比较、旋转、组合字符圆圈 |
+| `unifont_utils.generators` | 与GNU Unifont程序一致的码位方框、盲文与Kinya字形 |
+| `unifont_utils.formats` | 字形与码位页图像、BDF、GNU hexdraw文本、TrueType/CFF OpenType、`.hex`检查 |
+| `unifont_utils.downloader` | 下载Unifont官方版本 |
+| `unifont_utils.cli` | `unifont-utils`命令 |
+
+```python
+from unifont_utils.formats import save_opentype, save_page_image
+from unifont_utils.operations import select_range
+
+latin = select_range(glyphs, "0020", "007E")
+save_page_image(glyphs, "4E", "page.png")
+save_opentype(latin, "latin.otf", font_format="otf")
+```
+
+交互式终端编辑由独立的**UniPie**（`unipie`）项目提供。
+
+## 命令行
 
 ```shell
 unifont-utils --help
+unifont-utils download  # 官网最新版本
 unifont-utils hex query --path unifont.hex --code_point 0041 --pure
+unifont-utils hex merge base.hex overrides.hex --output merged.hex
+unifont-utils hex subset --path merged.hex --start 0020 --end 007E --output latin.hex
+unifont-utils convert page hex2img --path unifont.hex --page 4E --output page.png
+unifont-utils convert font export --path latin.hex --format otf --output latin.otf
+unifont-utils generate filler --range E000 E0FF --output filler.hex
 ```
+
+`hex`命令组用于查询、编辑、检查和批量处理`.hex`文件；`convert`命令组处理图像、unihex2bmp码位页、BDF、hexdraw文本与OpenType字体；`generate`命令组按算法生成字形。
 
 ## 开发
 
-项目使用 [uv](https://docs.astral.sh/uv/) 管理锁定环境，并使用 Ruff 检查与格式化代码：
+项目使用[uv](https://docs.astral.sh/uv/)管理锁定环境，并使用Ruff检查与格式化代码：
 
 ```shell
 uv sync --locked
