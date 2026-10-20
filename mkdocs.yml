@@ -9,7 +9,6 @@ validation:
 
 exclude_docs: |
   overrides/
-  .readthedocs.yaml
 
 theme:
   name: material
@@ -37,11 +36,11 @@ theme:
     - navigation.footer
 
 plugins:
-  - search
+  - search:
+      # jieba segments Chinese words with zero-width spaces.
+      separator: "[\\s\u200b\\-]+"
   - i18n:
       docs_structure: folder
-      # Read the Docs builds one language per project, selected by BUILD_ONLY_LOCALE.
-      build_only_locale: !ENV [BUILD_ONLY_LOCALE, null]
       languages:
         - locale: zh
           name: 简体中文

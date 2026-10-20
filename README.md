@@ -9,7 +9,7 @@
 
 This project provides a set of tools for working with the GNU Unifont.
 
-**See the documentation at [Read the Docs](https://unifont-utils.readthedocs.io/en/latest/)
+**See the documentation at [Read the Docs](https://unifont-utils.readthedocs.io/latest/en/)
 for more information.**
 
 ## Installation

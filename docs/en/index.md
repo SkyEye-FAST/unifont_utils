@@ -5,7 +5,7 @@ Unifont Utils is a Python library for working with [GNU Unifont](https://unifoun
 - GitHub repository: <https://github.com/SkyEye-FAST/unifont_utils>
 - PyPI project: <https://pypi.org/project/unifont-utils/>
 
-[![Documentation Status](https://readthedocs.org/projects/unifont-utils/badge/?version=latest)](https://unifont-utils.readthedocs.io/en/latest/?badge=latest)
+[![Documentation Status](https://readthedocs.org/projects/unifont-utils/badge/?version=latest)](https://unifont-utils.readthedocs.io/latest/en/?badge=latest)
 [![CI](https://github.com/SkyEye-FAST/unifont_utils/actions/workflows/ci.yml/badge.svg)](https://github.com/SkyEye-FAST/unifont_utils/actions/workflows/ci.yml)
 ![PyPI - Version](https://img.shields.io/pypi/v/unifont_utils)
 

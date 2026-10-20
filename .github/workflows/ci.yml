@@ -53,10 +53,6 @@ jobs:
 
   docs:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        locale: [zh, en]
     steps:
       - name: Check out repository
         uses: actions/checkout@v6
@@ -72,7 +68,6 @@ jobs:
       - name: Build documentation
         run: uv run --locked mkdocs build --strict
         env:
-          BUILD_ONLY_LOCALE: ${{ matrix.locale }}
           NO_MKDOCS_2_WARNING: "1"
 
   package:

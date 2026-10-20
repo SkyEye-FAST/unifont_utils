@@ -9,7 +9,7 @@
 
 此项目提供一系列用于处理GNU Unifont字体的工具。
 
-**更多信息请见[Read the Docs上的文档](https://unifont-utils.readthedocs.io/zh-cn/latest/)。**
+**更多信息请见[Read the Docs上的文档](https://unifont-utils.readthedocs.io/latest/)。**
 
 ## 安装
 

@@ -5,7 +5,7 @@ Unifont Utils是一个处理[GNU Unifont](https://unifoundry.com/unifont/)的Pyt
 - GitHub仓库：<https://github.com/SkyEye-FAST/unifont_utils>
 - PyPI项目：<https://pypi.org/project/unifont-utils/>
 
-[![Documentation Status](https://readthedocs.org/projects/unifont-utils/badge/?version=latest)](https://unifont-utils.readthedocs.io/zh-cn/latest/?badge=latest)
+[![Documentation Status](https://readthedocs.org/projects/unifont-utils/badge/?version=latest)](https://unifont-utils.readthedocs.io/latest/?badge=latest)
 [![CI](https://github.com/SkyEye-FAST/unifont_utils/actions/workflows/ci.yml/badge.svg)](https://github.com/SkyEye-FAST/unifont_utils/actions/workflows/ci.yml)
 ![PyPI - Version](https://img.shields.io/pypi/v/unifont_utils)
 
