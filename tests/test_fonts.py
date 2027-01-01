@@ -54,6 +54,32 @@ def test_bdf_places_bounding_boxes_in_the_cell():
             from_bdf(text.replace("DWIDTH 8 0\nBBX 3 2 2 9", metrics))
 
 
+@pytest.mark.parametrize("rows", ["A0\n", "A0\nE0\n80\n"])
+def test_bdf_rejects_wrong_bitmap_height(rows):
+    text = "STARTCHAR A\nENCODING 65\nDWIDTH 8 0\nBBX 3 2 2 9\nBITMAP\n"
+    with pytest.raises(ValueError, match="expected 2 bitmap rows"):
+        from_bdf(text + rows + "ENDCHAR\nENDFONT\n")
+
+
+def test_bdf_ignores_blank_lines_and_comments_between_bitmap_rows():
+    text = "STARTCHAR A\nENCODING 65\nDWIDTH 8 0\nBBX 3 2 2 9\nBITMAP\n"
+    rows = "A0\n\nCOMMENT bottom row follows\nE0\nCOMMENT\tend\nENDCHAR\nENDFONT\n"
+    assert str(*from_bdf(text + rows)) == "0041:00000028380000000000000000000000"
+
+
+def test_import_bdf_preserves_output_on_unterminated_bitmap(glyphs, tmp_path):
+    source, output = tmp_path / "input.bdf", tmp_path / "result.hex"
+    source.write_text(to_bdf(glyphs).rsplit("ENDCHAR", 1)[0], encoding="utf-8")
+    output.write_text("original", encoding="utf-8")
+
+    result = CliRunner().invoke(
+        cli, ["convert", "font", "import-bdf", "-p", str(source), "-o", str(output)]
+    )
+    assert result.exit_code != 0
+    assert "Missing ENDCHAR" in result.output
+    assert output.read_text(encoding="utf-8") == "original"
+
+
 def test_hexdraw_round_trip(glyphs):
     text = to_hexdraw(glyphs)
     assert "0041:\t#-------\n\t--------\n" in text
