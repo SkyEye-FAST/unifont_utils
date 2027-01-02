@@ -39,26 +39,79 @@ def test_build_download_url(variant):
 def test_download_hex_uses_latest_release(tmp_path, monkeypatch):
     downloader = UnifontDownloader()
     urls = []
+    valid_hex = b"0041:" + b"0" * 32 + b"\n"
     monkeypatch.setattr(downloader, "latest_version", lambda: "18.0.01")
     monkeypatch.setattr(
-        downloader, "_download", lambda url, _: urls.append(url) or gzip.compress(b"0041:00\n")
+        downloader, "_download", lambda url, _: urls.append(url) or gzip.compress(valid_hex)
     )
 
     path, version = downloader.download_hex(output=tmp_path / "font.hex")
-    assert (path.read_text(encoding="utf-8"), version) == ("0041:00\n", "18.0.01")
+    assert (path.read_text(encoding="utf-8"), version) == (valid_hex.decode("utf-8"), "18.0.01")
     assert urls == [downloader.build_download_url("18.0.01")]
     with pytest.raises(FileExistsError):
         downloader.download_hex(output=path)
 
 
-def test_failed_download_keeps_existing_file(tmp_path, monkeypatch):
+@pytest.mark.parametrize(
+    "payload",
+    [
+        b"",
+        gzip.compress(b""),
+        b"not gzip",
+        gzip.compress(b"0041:" + b"0" * 32 + b"\n")[:-4],
+        gzip.compress(b"<html><body>error</body></html>"),
+        gzip.compress(b"0041:" + b"0" * 32 + b"\n0041:" + b"F" * 32 + b"\n"),
+        gzip.compress(b"\x80\x81\x82"),
+    ],
+)
+def test_failed_download_keeps_existing_file(tmp_path, monkeypatch, payload):
     downloader = UnifontDownloader()
-    monkeypatch.setattr(downloader, "_download", lambda url, _: b"not gzip")
+    monkeypatch.setattr(downloader, "_download", lambda url, _: payload)
     path = tmp_path / "font.hex"
     path.write_text("original", encoding="utf-8")
-    with pytest.raises(OSError):
+    with pytest.raises((OSError, ValueError)):
         downloader.download_hex("17.0.03", path, force=True)
     assert path.read_text(encoding="utf-8") == "original"
+    assert list(tmp_path.glob("*.tmp")) == []
+
+
+def test_downloader_enforces_archive_and_decompressed_limits(tmp_path, monkeypatch):
+    downloader = UnifontDownloader()
+    monkeypatch.setattr(downloader, "MAX_ARCHIVE_BYTES", 32)
+    path = tmp_path / "font.hex"
+    path.write_text("original", encoding="utf-8")
+    monkeypatch.setattr(downloader, "_download", lambda url, _: b"x" * 33)
+    with pytest.raises(ValueError, match="exceeds limit"):
+        downloader.download_hex("17.0.03", path, force=True)
+    assert path.read_text(encoding="utf-8") == "original"
+
+    downloader = UnifontDownloader()
+    monkeypatch.setattr(downloader, "MAX_DECOMPRESSED_BYTES", 64)
+    big_hex = gzip.compress((b"0041:" + b"0" * 32 + b"\n") * 5)
+    monkeypatch.setattr(downloader, "_download", lambda url, _: big_hex)
+    with pytest.raises(ValueError, match="exceeds limit"):
+        downloader.download_hex("17.0.03", path, force=True)
+    assert path.read_text(encoding="utf-8") == "original"
+    assert list(tmp_path.glob("*.tmp")) == []
+
+
+def test_downloader_does_not_overwrite_concurrently_created_file(tmp_path, monkeypatch):
+    downloader = UnifontDownloader()
+    target = tmp_path / "font.hex"
+    valid_hex = gzip.compress(b"0041:" + b"0" * 32 + b"\n")
+
+    def race_download(url, progress_callback=None):
+        target.write_text("from other task", encoding="utf-8")
+        return valid_hex
+
+    monkeypatch.setattr(downloader, "_download", race_download)
+    with pytest.raises(FileExistsError):
+        downloader.download_hex("17.0.03", target, force=False)
+    assert target.read_text(encoding="utf-8") == "from other task"
+    assert list(tmp_path.glob("*.tmp")) == []
+
+    downloader.download_hex("17.0.03", target, force=True)
+    assert target.read_text(encoding="utf-8") == "0041:" + "0" * 32 + "\n"
 
 
 @pytest.mark.parametrize("timeout", [0, -1, True, float("nan"), float("inf")])

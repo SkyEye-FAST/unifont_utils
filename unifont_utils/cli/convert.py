@@ -6,6 +6,7 @@ from pathlib import Path
 
 import click
 
+from unifont_utils._io import atomic_write
 from unifont_utils.cli._options import (
     color_scheme,
     hex_string,
@@ -134,8 +135,9 @@ def font_overview(path: str, output: str, plane: int) -> None:
 @output_path
 def font_columns(path: str, output: str) -> None:
     """Save glyphs column by column for display controllers, as GNU unihexpose does."""
-    records = (f"{g.code_point}:{column_hex(g)}\n" for g in GlyphSet.load_hex_file(path))
-    Path(output).write_text("".join(records), encoding="utf-8", newline="\n")
+    glyphs = GlyphSet.load_hex_file(path)
+    with atomic_write(output, encoding="utf-8", newline="\n") as file:
+        file.writelines(f"{g.code_point}:{column_hex(g)}\n" for g in glyphs)
 
 
 @font.command(name="hex2text")
@@ -144,7 +146,8 @@ def font_columns(path: str, output: str) -> None:
 def font_hex2text(path: str, output: str) -> None:
     """Convert a .hex file to GNU hexdraw text."""
     text = to_hexdraw(GlyphSet.load_hex_file(path))
-    Path(output).write_text(text, encoding="utf-8", newline="\n")
+    with atomic_write(output, encoding="utf-8", newline="\n") as file:
+        file.write(text)
 
 
 @font.command(name="text2hex")

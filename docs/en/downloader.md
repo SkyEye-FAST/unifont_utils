@@ -27,7 +27,7 @@ path, version = downloader.download_hex(
 - Without `version`, the latest version is looked up on the release page. Versions have the form `<major>.<minor>.<patch>`, optionally with a `v` prefix.
 - Without `output`, the file is saved as `<variant>-<version>.hex` in the current directory.
 - If the output file exists and `force=True` is not given, a `FileExistsError` is raised.
-- The output is written only after the download and decompression succeed, so a failed download never damages an existing file.
+- The output is committed atomically only after the download, decompression (with size limits) and `.hex` validation succeed, so a failed or unexpected response never damages an existing file. Without `force=True`, concurrent creation of the target raises `FileExistsError`.
 
 ## Variants
 

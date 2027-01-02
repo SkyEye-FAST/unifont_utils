@@ -6,6 +6,7 @@ from collections.abc import Iterable, Iterator
 from pathlib import Path
 from typing import Self
 
+from unifont_utils._io import atomic_write
 from unifont_utils.base import CodePoint, FilePath, format_code_point, normalize_code_point
 from unifont_utils.glyph import Glyph
 
@@ -148,7 +149,7 @@ class GlyphSet:
 
     def save_hex_file(self, file_path: FilePath) -> None:
         """Save the glyphs as a ``.hex`` file sorted by code point."""
-        with Path(file_path).open("w", encoding="utf-8", newline="\n") as file:
+        with atomic_write(file_path, encoding="utf-8", newline="\n") as file:
             file.writelines(f"{glyph}\n" for glyph in self)
 
 

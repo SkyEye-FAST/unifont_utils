@@ -27,7 +27,7 @@ path, version = downloader.download_hex(
 - 省略`version`时，会从发布页面查找最新版本。版本号格式为`<major>.<minor>.<patch>`，可以带`v`前缀。
 - 省略`output`时，保存为当前目录下的`<variant>-<version>.hex`。
 - 输出文件已存在且没有指定`force=True`时，会抛出`FileExistsError`。
-- 下载和解压都成功后才会写入输出文件，下载失败不会破坏已有的文件。
+- 只有下载、解压（受大小上限保护）及`.hex`记录校验全部成功后，才会原子提交输出文件，因此下载失败或响应异常不会破坏已有文件。未传入`force=True`时，若下载期间出现同名目标文件，会抛出`FileExistsError`。
 
 ## 变体
 

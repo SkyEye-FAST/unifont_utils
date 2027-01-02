@@ -25,7 +25,7 @@ text = to_bdf(glyphs)
 glyphs = load_bdf_file("unifont.bdf")
 ```
 
-When reading BDF with `load_bdf_file` or `from_bdf`, each glyph's bounding box is placed in an 8x16 or 16x16 cell at its offsets. The advance width (`DWIDTH`) must be 8 or 16 and the bounding box must fit in the cell; otherwise a `ValueError` is raised instead of scaling or clipping. Glyphs with `ENCODING -1` have no code point and are skipped.
+When reading BDF with `load_bdf_file` or `from_bdf`, each glyph's bounding box is placed in an 8x16 or 16x16 cell at its offsets. The advance width (`DWIDTH`) must be 8 or 16 and the bounding box must fit in the cell; otherwise a `ValueError` is raised instead of scaling or clipping. Glyphs with `ENCODING -1` have no code point and are skipped. `load_bdf_file` also checks that the file is complete (`STARTFONT`, `CHARS` matching the total glyph records including unencoded ones, and `ENDFONT`), while `from_bdf` accepts fragments as well.
 
 ## GNU hexdraw text
 

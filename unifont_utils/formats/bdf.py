@@ -2,9 +2,12 @@
 # @Copyright: Copyright (C) 2024-2026 SkyEye_FAST
 """Unicode BDF bitmap fonts with Unifont's 16-pixel cell: 14 pixels ascent, 2 descent."""
 
+import io
 import re
+from collections.abc import Iterable, Iterator
 from pathlib import Path
 
+from unifont_utils._io import atomic_write
 from unifont_utils.base import FilePath
 from unifont_utils.glyph import Glyph
 from unifont_utils.glyph_set import GlyphSet
@@ -12,41 +15,45 @@ from unifont_utils.glyph_set import GlyphSet
 _HEX_DIGITS = re.compile(r"[0-9A-Fa-f]+")
 
 
-def to_bdf(glyphs: GlyphSet, family: str = "Unifont") -> str:
-    """Return the glyphs as a BDF 2.1 font encoded in ISO 10646."""
+def _iter_bdf_lines(glyphs: GlyphSet, family: str = "Unifont") -> Iterator[str]:
+    """Yield each line of a BDF 2.1 font terminated with a newline."""
     xlfd_family = "".join(char if char.isalnum() else "_" for char in family)
     safe_family = family.replace("\r", " ").replace("\n", " ").replace('"', '""')
-    lines = [
-        "STARTFONT 2.1",
-        f"FONT -misc-{xlfd_family}-medium-r-normal--16-160-75-75-c-80-iso10646-1",
-        "SIZE 16 75 75",
-        "FONTBOUNDINGBOX 16 16 0 -2",
-        "STARTPROPERTIES 8",
-        f'FAMILY_NAME "{safe_family}"',
-        'WEIGHT_NAME "Medium"',
-        'SLANT "R"',
-        'SPACING "C"',
-        'CHARSET_REGISTRY "ISO10646"',
-        'CHARSET_ENCODING "1"',
-        "FONT_ASCENT 14",
-        "FONT_DESCENT 2",
-        "ENDPROPERTIES",
-        f"CHARS {len(glyphs)}",
-    ]
+    yield from (
+        "STARTFONT 2.1\n",
+        f"FONT -misc-{xlfd_family}-medium-r-normal--16-160-75-75-c-80-iso10646-1\n",
+        "SIZE 16 75 75\n",
+        "FONTBOUNDINGBOX 16 16 0 -2\n",
+        "STARTPROPERTIES 8\n",
+        f'FAMILY_NAME "{safe_family}"\n',
+        'WEIGHT_NAME "Medium"\n',
+        'SLANT "R"\n',
+        'SPACING "C"\n',
+        'CHARSET_REGISTRY "ISO10646"\n',
+        'CHARSET_ENCODING "1"\n',
+        "FONT_ASCENT 14\n",
+        "FONT_DESCENT 2\n",
+        "ENDPROPERTIES\n",
+        f"CHARS {len(glyphs)}\n",
+    )
     for glyph in glyphs:
         width, digits = glyph.width, glyph.width // 4
-        lines += [
-            f"STARTCHAR U+{glyph.code_point}",
-            f"ENCODING {int(glyph.code_point, 16)}",
-            f"SWIDTH {width * 1000 // 16} 0",
-            f"DWIDTH {width} 0",
-            f"BBX {width} 16 0 -2",
-            "BITMAP",
-            *(glyph.hex_str[y * digits : (y + 1) * digits] for y in range(16)),
-            "ENDCHAR",
-        ]
-    lines.append("ENDFONT")
-    return "\n".join(lines) + "\n"
+        hex_str = glyph.hex_str
+        yield f"STARTCHAR U+{glyph.code_point}\n"
+        yield f"ENCODING {int(glyph.code_point, 16)}\n"
+        yield f"SWIDTH {width * 1000 // 16} 0\n"
+        yield f"DWIDTH {width} 0\n"
+        yield f"BBX {width} 16 0 -2\n"
+        yield "BITMAP\n"
+        for y in range(16):
+            yield f"{hex_str[y * digits : (y + 1) * digits]}\n"
+        yield "ENDCHAR\n"
+    yield "ENDFONT\n"
+
+
+def to_bdf(glyphs: GlyphSet, family: str = "Unifont") -> str:
+    """Return the glyphs as a BDF 2.1 font encoded in ISO 10646."""
+    return "".join(_iter_bdf_lines(glyphs, family))
 
 
 def _cell_glyph(properties: dict[str, str], rows: list[str], ascent: int) -> Glyph | None:
@@ -93,22 +100,18 @@ def _cell_glyph(properties: dict[str, str], rows: list[str], ascent: int) -> Gly
     return Glyph(code, "".join(f"{row:0{row_digits}X}" for row in cell_rows))
 
 
-def from_bdf(text: str) -> GlyphSet:
-    """Parse a Unicode BDF font whose glyphs fit in 8x16 or 16x16 cells.
-
-    Bounding boxes are placed at their offsets; glyphs that do not fit are rejected
-    rather than scaled or clipped, and unencoded glyphs are skipped.
-
-    Raises:
-        ValueError: If a glyph does not fit in the cell, has invalid properties or
-            bitmap rows, or has an unclosed STARTCHAR/BITMAP block.
-    """
+def _parse_bdf_lines(lines: Iterable[str], *, require_complete: bool = False) -> GlyphSet:
+    """Parse BDF lines, optionally requiring ``STARTFONT``, ``CHARS`` and ``ENDFONT``."""
     glyphs = GlyphSet()
     ascent = 14
+    saw_startfont = False
+    declared_chars: int | None = None
+    char_count = 0
+    saw_endfont = False
     in_char = False
     properties: dict[str, str] = {}
     rows: list[str] | None = None
-    for line in text.splitlines():
+    for line in lines:
         stripped = line.strip()
         if not stripped:
             continue
@@ -117,17 +120,37 @@ def from_bdf(text: str) -> GlyphSet:
         value = parts[1] if len(parts) > 1 else ""
         if key == "COMMENT":
             continue
+        if saw_endfont:
+            raise ValueError(f"Unexpected content after ENDFONT: {key!r}.")
         if rows is not None:
             if key == "ENDCHAR":
                 glyph = _cell_glyph(properties, rows, ascent)
                 if glyph is not None:
                     glyphs.add_glyph(glyph)
+                char_count += 1
                 rows = None
                 in_char = False
             elif key in {"STARTCHAR", "ENDFONT"}:
                 raise ValueError("Missing ENDCHAR after BITMAP.")
             else:
                 rows.append(stripped)
+        elif require_complete and not saw_startfont and key != "STARTFONT":
+            raise ValueError("Missing STARTFONT.")
+        elif key == "STARTFONT" and not in_char:
+            if saw_startfont:
+                raise ValueError("Duplicate STARTFONT.")
+            if not value:
+                raise ValueError("Missing BDF version after STARTFONT.")
+            saw_startfont = True
+        elif key == "CHARS" and not in_char:
+            if declared_chars is not None:
+                raise ValueError("Duplicate CHARS.")
+            if len(value.split()) != 1:
+                raise ValueError(f"Invalid BDF CHARS: {value!r}.")
+            count = int(value)
+            if count < 0:
+                raise ValueError(f"Invalid BDF CHARS: {value!r}.")
+            declared_chars = count
         elif key == "FONT_ASCENT" and not in_char:
             ascent = int(value)
         elif key == "STARTCHAR":
@@ -144,23 +167,54 @@ def from_bdf(text: str) -> GlyphSet:
         elif key == "ENDFONT":
             if in_char:
                 raise ValueError("Missing ENDCHAR before ENDFONT.")
+            saw_endfont = True
         elif in_char:
             properties[key] = value
     if rows is not None:
         raise ValueError("Missing ENDCHAR after BITMAP.")
     if in_char:
         raise ValueError("Missing ENDCHAR after STARTCHAR.")
+    if require_complete:
+        if not saw_startfont:
+            raise ValueError("Missing STARTFONT.")
+        if declared_chars is None:
+            raise ValueError("Missing CHARS.")
+        if not saw_endfont:
+            raise ValueError("Missing ENDFONT.")
+    if declared_chars is not None and char_count != declared_chars:
+        raise ValueError(f"Expected {declared_chars} glyphs from CHARS, got {char_count}.")
     return glyphs
 
 
+def from_bdf(text: str) -> GlyphSet:
+    """Parse a Unicode BDF font or fragment whose glyphs fit in 8x16 or 16x16 cells.
+
+    Bounding boxes are placed at their offsets; glyphs that do not fit are rejected
+    rather than scaled or clipped, and unencoded glyphs are skipped.
+
+    Raises:
+        ValueError: If a glyph does not fit in the cell, has invalid properties or
+            bitmap rows, has an unclosed STARTCHAR/BITMAP block, or does not match
+            a declared ``CHARS`` count.
+    """
+    return _parse_bdf_lines(io.StringIO(text), require_complete=False)
+
+
 def load_bdf_file(file_path: FilePath) -> GlyphSet:
-    """Load a Unicode BDF file."""
-    return from_bdf(Path(file_path).read_text(encoding="utf-8"))
+    """Load and validate a complete Unicode BDF file.
+
+    Raises:
+        ValueError: If the file is missing ``STARTFONT``, ``CHARS`` or ``ENDFONT``,
+            has a mismatched glyph count, or contains invalid glyph records.
+    """
+    with Path(file_path).open(encoding="utf-8") as file:
+        return _parse_bdf_lines(file, require_complete=True)
 
 
 def save_bdf_file(glyphs: GlyphSet, file_path: FilePath, family: str = "Unifont") -> None:
     """Save the glyphs as a BDF file."""
-    Path(file_path).write_text(to_bdf(glyphs, family), encoding="utf-8", newline="\n")
+    with atomic_write(file_path, encoding="utf-8", newline="\n") as file:
+        file.writelines(_iter_bdf_lines(glyphs, family))
 
 
 __all__ = ["from_bdf", "load_bdf_file", "save_bdf_file", "to_bdf"]

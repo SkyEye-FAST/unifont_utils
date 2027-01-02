@@ -1,8 +1,11 @@
 """Glyph collections and .hex files."""
 
+import os
+
 import pytest
 
 from unifont_utils import Glyph, GlyphSet
+from unifont_utils._io import atomic_write
 
 
 def test_glyph_set_keeps_code_point_order_and_normalized_keys():
@@ -60,3 +63,35 @@ def test_load_hex_file_reports_the_bad_line(tmp_path, content):
     path.write_text(content, encoding="utf-8")
     with pytest.raises(ValueError, match="line 3"):
         GlyphSet.load_hex_file(path)
+
+
+def test_atomic_write_preserves_target_on_error_and_respects_overwrite(tmp_path):
+    target = tmp_path / "font.hex"
+    target.write_bytes(b"original\n")
+
+    with pytest.raises(OSError, match="disk full"), atomic_write(target) as file:
+        file.write("partial")
+        raise OSError("disk full")
+    assert target.read_bytes() == b"original\n"
+    assert list(tmp_path.glob("*.tmp")) == []
+
+    with pytest.raises(FileExistsError), atomic_write(target, overwrite=False):
+        pass
+    assert target.read_bytes() == b"original\n"
+
+    new_target = tmp_path / "new.hex"
+    with pytest.raises(FileExistsError), atomic_write(new_target, overwrite=False) as file:
+        file.write("ours\n")
+        new_target.write_text("theirs\n", encoding="utf-8")
+    assert new_target.read_text(encoding="utf-8") == "theirs\n"
+    assert list(tmp_path.glob("*.tmp")) == []
+
+    link = tmp_path / "link.hex"
+    try:
+        os.symlink(target, link)
+    except OSError:
+        return
+    with atomic_write(link, overwrite=True) as file:
+        file.write("updated\n")
+    assert link.is_symlink()
+    assert target.read_text(encoding="utf-8") == "updated\n"

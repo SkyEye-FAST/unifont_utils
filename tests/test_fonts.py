@@ -10,7 +10,7 @@ from PIL.BdfFontFile import BdfFontFile
 
 from unifont_utils import GlyphSet
 from unifont_utils.cli import cli
-from unifont_utils.formats.bdf import from_bdf, to_bdf
+from unifont_utils.formats.bdf import from_bdf, load_bdf_file, save_bdf_file, to_bdf
 from unifont_utils.formats.hexdraw import from_hexdraw, to_hexdraw
 from unifont_utils.formats.image import save_glyph_images, save_plane_image
 from unifont_utils.formats.opentype import save_opentype
@@ -78,6 +78,50 @@ def test_import_bdf_preserves_output_on_unterminated_bitmap(glyphs, tmp_path):
     assert result.exit_code != 0
     assert "Missing ENDCHAR" in result.output
     assert output.read_text(encoding="utf-8") == "original"
+
+
+def test_import_bdf_rejects_incomplete_or_non_bdf_files(glyphs, tmp_path):
+    full_bdf = to_bdf(glyphs)
+    truncated = full_bdf.rsplit("STARTCHAR", 1)[0]
+    missing_endfont = full_bdf.removesuffix("ENDFONT\n")
+    wrong_count = full_bdf.replace(f"CHARS {len(glyphs)}", f"CHARS {len(glyphs) + 1}")
+    output = tmp_path / "result.hex"
+    output.write_bytes(b"original\r\n")
+
+    for name, content in (
+        ("truncated.bdf", truncated),
+        ("no_endfont.bdf", missing_endfont),
+        ("wrong_count.bdf", wrong_count),
+        ("plain.txt", "hello world\n"),
+    ):
+        source = tmp_path / name
+        source.write_text(content, encoding="utf-8")
+        result = CliRunner().invoke(
+            cli, ["convert", "font", "import-bdf", "-p", str(source), "-o", str(output)]
+        )
+        assert result.exit_code != 0, name
+        assert output.read_bytes() == b"original\r\n", name
+
+
+def test_load_and_save_bdf_file_handle_empty_unencoded_and_streaming(glyphs, tmp_path):
+    empty_path = tmp_path / "empty.bdf"
+    save_bdf_file(GlyphSet(), empty_path)
+    assert load_bdf_file(empty_path) == GlyphSet()
+
+    unencoded_path = tmp_path / "unencoded.bdf"
+    unencoded_path.write_text(
+        "STARTFONT 2.1\nFONT_ASCENT 14\nCHARS 2\n"
+        "STARTCHAR A\nENCODING 65\nDWIDTH 8 0\nBBX 3 2 2 9\nBITMAP\nA0\nE0\nENDCHAR\n"
+        "STARTCHAR unencoded\nENCODING -1\nDWIDTH 8 0\nBBX 1 1 0 0\nBITMAP\n80\nENDCHAR\n"
+        "ENDFONT\n",
+        encoding="utf-8",
+    )
+    assert load_bdf_file(unencoded_path).code_points == ["0041"]
+
+    saved_path = tmp_path / "streamed.bdf"
+    save_bdf_file(glyphs, saved_path)
+    assert saved_path.read_text(encoding="utf-8") == to_bdf(glyphs)
+    assert load_bdf_file(saved_path) == glyphs
 
 
 def test_bdf_rejects_unterminated_unencoded_glyph():

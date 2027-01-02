@@ -11,8 +11,10 @@ from pathlib import Path
 
 import requests
 
+from unifont_utils._io import atomic_write
 from unifont_utils._version import __version__
 from unifont_utils.base import FilePath
+from unifont_utils.glyph import Glyph
 
 ProgressCallback = Callable[[int, int | None], None]
 """Receives the bytes downloaded so far and the total size, or ``None`` when unknown."""
@@ -28,6 +30,8 @@ class UnifontDownloader:
     BASE_URL = "https://unifoundry.com/pub/unifont/"
     MIN_MAJOR = 7
     DEFAULT_VARIANT = "unifont_all"
+    MAX_ARCHIVE_BYTES = 16 * 1024 * 1024
+    MAX_DECOMPRESSED_BYTES = 64 * 1024 * 1024
     ALLOWED_VARIANTS = (
         "unifont",
         "unifont_all",
@@ -141,16 +145,41 @@ class UnifontDownloader:
         output_path = Path(output) if output else Path.cwd() / f"{variant}-{version}.hex"
         if output_path.is_dir():
             raise IsADirectoryError(f"Destination is a directory: {output_path}")
-        if output_path.exists() and not force:
+        if (output_path.exists() or output_path.is_symlink()) and not force:
             raise FileExistsError(f"Destination already exists: {output_path}")
 
         archive = self._download(
             self.build_download_url(version, variant=variant), progress_callback
         )
-        content = gzip.decompress(archive)
+        content = self._decompress(archive)
+        _validate_hex_bytes(content)
         output_path.parent.mkdir(parents=True, exist_ok=True)
-        output_path.write_bytes(content)
+        with atomic_write(output_path, binary=True, overwrite=force) as file:
+            file.write(content)
         return output_path, version
+
+    def _decompress(self, archive: bytes) -> bytes:
+        """Decompress a non-empty gzip archive while enforcing size limits."""
+        if not archive:
+            raise ValueError("Downloaded archive is empty.")
+        if len(archive) > self.MAX_ARCHIVE_BYTES:
+            raise ValueError(f"Downloaded archive exceeds limit of {self.MAX_ARCHIVE_BYTES} bytes.")
+        output = io.BytesIO()
+        try:
+            with gzip.GzipFile(fileobj=io.BytesIO(archive)) as gz:
+                while chunk := gz.read(64 * 1024):
+                    if output.tell() + len(chunk) > self.MAX_DECOMPRESSED_BYTES:
+                        raise ValueError(
+                            "Decompressed .hex file exceeds limit of "
+                            f"{self.MAX_DECOMPRESSED_BYTES} bytes."
+                        )
+                    output.write(chunk)
+        except EOFError as exc:
+            raise OSError("Truncated gzip archive.") from exc
+        content = output.getvalue()
+        if not content:
+            raise ValueError("Downloaded .hex file is empty.")
+        return content
 
     def _download(self, url: str, progress_callback: ProgressCallback | None = None) -> bytes:
         """Return the body of a URL, reporting progress as it streams."""
@@ -158,14 +187,43 @@ class UnifontDownloader:
             response.raise_for_status()
             raw_length = response.headers.get("Content-Length", "").strip()
             total = int(raw_length) if raw_length.isdigit() and int(raw_length) > 0 else None
+            if total is not None and total > self.MAX_ARCHIVE_BYTES:
+                raise ValueError(
+                    f"Downloaded archive exceeds limit of {self.MAX_ARCHIVE_BYTES} bytes."
+                )
             buffer = io.BytesIO()
             if progress_callback:
                 progress_callback(0, total)
             for chunk in response.iter_content(64 * 1024):
+                if buffer.tell() + len(chunk) > self.MAX_ARCHIVE_BYTES:
+                    raise ValueError(
+                        f"Downloaded archive exceeds limit of {self.MAX_ARCHIVE_BYTES} bytes."
+                    )
                 buffer.write(chunk)
                 if progress_callback:
                     progress_callback(buffer.tell(), total)
             return buffer.getvalue()
+
+
+def _validate_hex_bytes(content: bytes) -> None:
+    """Validate downloaded UTF-8 ``.hex`` bytes before committing them to disk."""
+    try:
+        text = content.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise ValueError("Downloaded file is not valid UTF-8 .hex data.") from exc
+    seen: set[str] = set()
+    for line_number, line in enumerate(io.StringIO(text), 1):
+        if not line.strip():
+            continue
+        try:
+            glyph = Glyph.parse(line)
+        except ValueError as exc:
+            raise ValueError(f"Downloaded .hex line {line_number}: {exc}") from exc
+        if glyph.code_point in seen:
+            raise ValueError(f"Downloaded .hex line {line_number}: duplicate {glyph.label}.")
+        seen.add(glyph.code_point)
+    if not seen:
+        raise ValueError("Downloaded .hex file contains no glyphs.")
 
 
 __all__ = ["ProgressCallback", "UnifontDownloader"]
