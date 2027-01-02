@@ -9,8 +9,6 @@ import re
 from collections.abc import Callable
 from pathlib import Path
 
-import requests
-
 from unifont_utils._io import atomic_write
 from unifont_utils._version import __version__
 from unifont_utils.base import FilePath
@@ -101,6 +99,8 @@ class UnifontDownloader:
         Raises:
             ValueError: If the release index lists no supported version.
         """
+        import requests
+
         response = requests.get(self.BASE_URL, headers=self.HEADERS, timeout=self.timeout)
         response.raise_for_status()
         versions = self.parse_versions(response.text)
@@ -183,6 +183,8 @@ class UnifontDownloader:
 
     def _download(self, url: str, progress_callback: ProgressCallback | None = None) -> bytes:
         """Return the body of a URL, reporting progress as it streams."""
+        import requests
+
         with requests.get(url, headers=self.HEADERS, timeout=self.timeout, stream=True) as response:
             response.raise_for_status()
             raw_length = response.headers.get("Content-Length", "").strip()

@@ -1,5 +1,7 @@
 """The command line: editing, images, downloads and error reporting."""
 
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -79,3 +81,36 @@ def test_download(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     assert f"Downloaded Unifont 17.0.03 to: {output}" in run(
         "download", "-v", "17.0.03", "-o", str(output)
     )
+
+
+def test_lazy_imports_avoid_heavy_dependencies():
+    for statement in (
+        "from unifont_utils import Glyph",
+        "from unifont_utils.formats import from_bdf",
+        "from unifont_utils.cli import cli",
+    ):
+        script = (
+            f"{statement}; import sys; "
+            "heavy = ('PIL', 'rich', 'requests', 'fontTools'); "
+            "loaded = sorted(m for m in heavy if m in sys.modules); "
+            "assert not loaded, loaded"
+        )
+        proc = subprocess.run(
+            [sys.executable, "-c", script],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert proc.returncode == 0, f"{statement}: {proc.stderr}"
+
+    import unifont_utils
+    import unifont_utils.formats
+
+    assert set(unifont_utils.__all__) <= set(dir(unifont_utils))
+    assert set(unifont_utils.formats.__all__) <= set(dir(unifont_utils.formats))
+    assert callable(unifont_utils.print_glyph)
+    assert callable(unifont_utils.formats.save_opentype)
+    with pytest.raises(AttributeError):
+        _ = unifont_utils.nonexistent_export
+    with pytest.raises(AttributeError):
+        _ = unifont_utils.formats.nonexistent_export

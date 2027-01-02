@@ -10,7 +10,6 @@ import click
 
 from unifont_utils.base import format_code_point
 from unifont_utils.cli._options import code_point, hex_string, input_path, output_path
-from unifont_utils.display import print_glyph
 from unifont_utils.formats.hex import check_hex_file
 from unifont_utils.formats.tables import read_blocks, read_combining
 from unifont_utils.glyph_set import GlyphSet
@@ -100,6 +99,8 @@ def hex_delete(path: str, code_point: str, output: str | None, overwrite: bool) 
 @code_point
 def hex_view(path: str, code_point: str) -> None:
     """Draw a glyph in the terminal."""
+    from unifont_utils.display import print_glyph
+
     glyph = GlyphSet.load_hex_file(path)[code_point]
     click.echo(f"{glyph.label} {glyph.unicode_name}\n")
     print_glyph(glyph, show_hex=True, show_bits=True)

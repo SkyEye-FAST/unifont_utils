@@ -6,8 +6,6 @@ import struct
 from dataclasses import dataclass
 from typing import Self
 
-from PIL import Image
-
 from unifont_utils.base import FilePath
 from unifont_utils.colors import BLACK, TRANSPARENT, WHITE
 
@@ -40,6 +38,8 @@ class Pattern:
     @classmethod
     def from_image(cls, path: FilePath) -> Self:
         """Read black (``1``), white (``0``) and transparent (``-1``) pixels from an image."""
+        from PIL import Image
+
         values = {BLACK: 1, WHITE: 0, TRANSPARENT: -1}
         with Image.open(path) as source:
             width, height = source.size
