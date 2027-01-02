@@ -10,7 +10,7 @@
 This project provides a Python library and CLI for working with GNU Unifont.
 
 > [!NOTE]
-> This is the Python library. For JavaScript and TypeScript, use [unifont-utils-js](https://github.com/SkyEye-FAST/unifont-utils-js).
+> For JavaScript and TypeScript, use [unifont-utils-js](https://github.com/SkyEye-FAST/unifont-utils-js).
 
 **See the documentation on [Read the Docs](https://unifont-utils.readthedocs.io/latest/en/) for the full guide.**
 

@@ -10,7 +10,7 @@
 此项目提供用于处理GNU Unifont字体的Python库与命令行工具。
 
 > [!NOTE]
-> 这是Python库。JavaScript和TypeScript请使用[unifont-utils-js](https://github.com/SkyEye-FAST/unifont-utils-js)。
+> JavaScript和TypeScript请使用[unifont-utils-js](https://github.com/SkyEye-FAST/unifont-utils-js)。
 
 **完整教程与说明请见[Read the Docs上的文档](https://unifont-utils.readthedocs.io/latest/)。**
 

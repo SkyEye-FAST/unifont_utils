@@ -10,7 +10,7 @@
 本專案提供處理 GNU Unifont 字型的 Python 函式庫與命令列工具。
 
 > [!NOTE]
-> 這是 Python 函式庫。JavaScript 和 TypeScript 請使用 [unifont-utils-js](https://github.com/SkyEye-FAST/unifont-utils-js)。
+> JavaScript 和 TypeScript 請使用 [unifont-utils-js](https://github.com/SkyEye-FAST/unifont-utils-js)。
 
 **完整教學與說明請見 [Read the Docs 上的說明文件](https://unifont-utils.readthedocs.io/latest/zh-Hant/)。**
 
