@@ -66,6 +66,26 @@ plugins:
                 - GitHub: https://github.com/SkyEye-FAST/unifont_utils
                 - PyPI: https://pypi.org/project/unifont-utils/
                 - UniPie: https://github.com/SkyEye-FAST/unipie
+        - locale: zh-Hant
+          name: 繁體中文
+          nav:
+            - 開始使用: index.md
+            - 安裝: install.md
+            - 教學:
+                - 字形: glyph.md
+                - 字形集: glyph_set.md
+                - 配色方案: color_scheme.md
+                - 圖案與差異: patterns.md
+                - 影像與碼位頁: images.md
+                - 批次處理: operations.md
+                - 字形產生: generators.md
+                - 字型格式: formats.md
+                - 下載器: downloader.md
+            - 命令列工具: cli.md
+            - 外部連結:
+                - GitHub: https://github.com/SkyEye-FAST/unifont_utils
+                - PyPI: https://pypi.org/project/unifont-utils/
+                - UniPie: https://github.com/SkyEye-FAST/unipie
         - locale: en
           name: English
           nav:

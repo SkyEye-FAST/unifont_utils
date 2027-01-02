@@ -1,5 +1,6 @@
-# Read the Docs configuration. One build contains both languages:
-# Chinese at the root of each version and English under en/.
+# Read the Docs configuration. One build contains all languages:
+# Simplified Chinese at the root of each version, Traditional Chinese
+# under zh-Hant/, and English under en/.
 version: 2
 
 build:
