@@ -36,3 +36,9 @@ hex_string = click.option("--hex", "-s", "hex_str", required=True, help=".hex bi
 image_format = click.option(
     "--format", "-f", "img_format", help="Pillow image format; defaults to the file extension."
 )
+extended_widths = click.option(
+    "--extended",
+    is_flag=True,
+    default=False,
+    help="Allow extended 4-, 12- and 20-pixel glyph widths in .hex files.",
+)

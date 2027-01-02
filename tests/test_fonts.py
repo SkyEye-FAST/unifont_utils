@@ -294,6 +294,65 @@ def test_opentype_merges_identical_consecutive_runs(tmp_path, font_format):
     assert sum(pixel > 0 for pixel in mask) == 32
 
 
+def test_bdf_and_opentype_support_all_extended_widths(tmp_path):
+    mixed = GlyphSet(
+        [
+            ("0041", "9" * 16),
+            ("0042", "81" * 16),
+            ("0043", "801" * 16),
+            ("0044", "8001" * 16),
+            ("0045", "80001" * 16),
+            ("0300", "0" * 32),
+            ("0020", "0" * 32),
+        ]
+    )
+    bdf_text = to_bdf(mixed)
+    assert "FONTBOUNDINGBOX 20 16 0 -2\n" in bdf_text
+    assert "\nBITMAP\n90\n" in bdf_text
+    assert "\nBITMAP\n81\n" in bdf_text
+    assert "\nBITMAP\n8010\n" in bdf_text
+    assert "\nBITMAP\n8001\n" in bdf_text
+    assert "\nBITMAP\n800010\n" in bdf_text
+
+    bdf_path = tmp_path / "mixed.bdf"
+    save_bdf_file(mixed, bdf_path)
+    assert load_bdf_file(bdf_path) == mixed
+
+    empty_ext = (
+        "STARTFONT 2.1\nFONT_ASCENT 14\nCHARS 2\n"
+        "STARTCHAR A\nENCODING 65\nDWIDTH 4 0\nBBX 0 0 0 0\nBITMAP\nENDCHAR\n"
+        "STARTCHAR B\nENCODING 66\nDWIDTH 20 0\nBBX 0 0 0 0\nBITMAP\nENDCHAR\n"
+        "ENDFONT\n"
+    )
+    empty_path = tmp_path / "empty_ext.bdf"
+    empty_path.write_text(empty_ext, encoding="utf-8")
+    loaded = load_bdf_file(empty_path)
+    assert (loaded["0041"].width, loaded["0042"].width) == (4, 20)
+
+    for font_format in ("ttf", "otf"):
+        font_path = tmp_path / f"mixed.{font_format}"
+        save_opentype(
+            mixed,
+            font_path,
+            font_format=font_format,
+            combining={"0300": -8},
+            nonprinting=["0020"],
+        )
+        with TTFont(font_path) as font:
+            metrics = font["hmtx"].metrics
+            assert metrics["uni0041"][0] == 256
+            assert metrics["uni0042"][0] == 512
+            assert metrics["uni0043"][0] == 768
+            assert metrics["uni0044"][0] == 1024
+            assert metrics["uni0045"][0] == 1280
+            assert metrics["uni0300"][0] == 0
+            assert metrics["uni0020"][0] == 0
+        mask = ImageFont.truetype(str(font_path), 16).getmask("E")
+        assert mask.size == (20, 16)
+        assert mask.getpixel((0, 0)) > 0
+        assert mask.getpixel((19, 0)) > 0
+
+
 def test_image_exports_keep_code_point_positions(tmp_path):
     glyphs = GlyphSet([("0001", "80" + "00" * 15), ("010002", "0001" + "0000" * 15)])
     save_glyph_images(glyphs, tmp_path / "glyphs", "PNG")

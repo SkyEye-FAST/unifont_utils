@@ -4,7 +4,7 @@ The image functions are in `unifont_utils.formats`. For colors, see [Color schem
 
 ## Single glyphs
 
-`save_glyph_image` saves a glyph as an 8x16 or 16x16 image, and `load_glyph_image` reads one back:
+`save_glyph_image` saves a glyph as a 4x16, 8x16, 12x16, 16x16 or 20x16 image, and `load_glyph_image` reads one back:
 
 ``` python
 from unifont_utils.formats import load_glyph_image, save_glyph_image
@@ -18,7 +18,7 @@ glyph = load_glyph_image("5B57", "5B57.png", color_scheme="transparent_and_white
 
 - The image format follows the file extension by default; `img_format` selects any format Pillow supports.
 - BMP images have no transparency, so transparent schemes are saved with their opaque counterparts: `transparent_and_black` as `black_and_white` and `transparent_and_white` as `inverted_black_and_white`.
-- Without `color_scheme`, reading uses PNG metadata written by `save_glyph_image` if present, otherwise detects the scheme. Images that are not 8x16 or 16x16 raise a `ValueError`.
+- Without `color_scheme`, reading uses PNG metadata written by `save_glyph_image` if present, otherwise detects the scheme. Images whose size is not 4x16, 8x16, 12x16, 16x16 or 20x16 raise a `ValueError`.
 
 ## Exporting many glyphs
 
@@ -30,7 +30,7 @@ from unifont_utils.formats import save_glyph_images
 save_glyph_images(glyphs, "images", img_format="PNG")
 ```
 
-`save_plane_image` draws a whole Unicode plane, black on white, in one 4096x4096 image with a 16x16 cell per code point. The low eight bits of the code point select the column and the next eight bits the row; U+4E2D, for example, is in row 0x4E and column 0x2D:
+`save_plane_image` draws a whole Unicode plane, black on white, in one 4096x4096 image with a 16x16 cell per code point (widths up to 16 pixels; 20-pixel glyphs raise a `ValueError`). The low eight bits of the code point select the column and the next eight bits the row; U+4E2D, for example, is in row 0x4E and column 0x2D:
 
 ``` python
 from unifont_utils.formats import save_plane_image

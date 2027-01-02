@@ -7,7 +7,7 @@ When working on many glyphs, you often need to replace one component with anothe
 - `SearchPattern`: the shape to find, with `0` and `1` pixels. A match only requires every `1` of the pattern to be `1` in the glyph; `0` pixels are not compared.
 - `ReplacePattern`: the shape to write, with `-1`, `0` and `1` pixels. `0` and `1` are written to the glyph and `-1` leaves the glyph pixel unchanged.
 
-Patterns are 3 to 16 pixels wide and high, and list their pixels row by row from the top-left corner.
+Patterns are 3 to 20 pixels wide and 3 to 16 pixels high, and list their pixels row by row from the top-left corner.
 
 ### Creating patterns directly
 

@@ -68,7 +68,7 @@ diff_glyph_sets(before, after)
 
 ## 变换
 
-`rotate_glyph`把字形顺时针旋转90度的整数倍，结果总是16x16。8x16的字形会先在16像素宽的格子中居中；`quarter_turns=0`时只居中，不旋转：
+`rotate_glyph`把字形顺时针旋转90度的整数倍，结果总是16x16。宽度小于16像素的字形（4、8或12）会先在16像素宽的格子中居中，20像素字形会抛出`ValueError`；`quarter_turns=0`时只居中，不旋转：
 
 ``` python
 from unifont_utils.operations import rotate_glyph

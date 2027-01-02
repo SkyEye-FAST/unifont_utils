@@ -27,6 +27,7 @@ Commands share these options:
 | `-s`, `--hex` | `.hex` bitmap |
 | `-c`, `--color_scheme` | Image [color scheme](color_scheme.md) (`convert` group) |
 | `-f`, `--format` | Image format; defaults to the file extension |
+| `--extended` | Allow extended 4-, 12- and 20-pixel glyph widths when reading or adding `.hex` records (default: 8 and 16 only) |
 
 For invalid input, such as a missing code point, a malformed bitmap or an unreadable file, a command prints `Error: <reason>` and exits with status 1.
 

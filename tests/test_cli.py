@@ -114,3 +114,102 @@ def test_lazy_imports_avoid_heavy_dependencies():
         _ = unifont_utils.nonexistent_export
     with pytest.raises(AttributeError):
         _ = unifont_utils.formats.nonexistent_export
+
+
+def test_cli_extended_width_flows_and_guards(tmp_path: Path):
+    mixed_hex = tmp_path / "mixed.hex"
+    GlyphSet(
+        [
+            ("0041", "9" * 16),
+            ("0042", "81" * 16),
+            ("0043", "801" * 16),
+            ("0044", "8001" * 16),
+            ("0045", "80001" * 16),
+        ]
+    ).save_hex_file(mixed_hex)
+
+    runner = CliRunner()
+    assert runner.invoke(cli, ["hex", "check", "-p", str(mixed_hex)]).exit_code == 1
+    assert runner.invoke(cli, ["hex", "check", "-p", str(mixed_hex), "--extended"]).exit_code == 0
+
+    out_bdf = tmp_path / "mixed.bdf"
+    assert (
+        runner.invoke(
+            cli,
+            [
+                "convert",
+                "font",
+                "export",
+                "--format",
+                "bdf",
+                "-p",
+                str(mixed_hex),
+                "-o",
+                str(out_bdf),
+            ],
+        ).exit_code
+        == 1
+    )
+    assert (
+        runner.invoke(
+            cli,
+            [
+                "convert",
+                "font",
+                "export",
+                "--format",
+                "bdf",
+                "-p",
+                str(mixed_hex),
+                "-o",
+                str(out_bdf),
+                "--extended",
+            ],
+        ).exit_code
+        == 0
+    )
+
+    out_hex = tmp_path / "back.hex"
+    assert (
+        runner.invoke(
+            cli, ["convert", "font", "import-bdf", "-p", str(out_bdf), "-o", str(out_hex)]
+        ).exit_code
+        == 0
+    )
+    assert GlyphSet.load_hex_file(out_hex, extended=True).code_points == [
+        "0041",
+        "0042",
+        "0043",
+        "0044",
+        "0045",
+    ]
+
+    guarded = tmp_path / "guarded.png"
+    guarded.write_bytes(b"original")
+    assert (
+        runner.invoke(
+            cli,
+            ["convert", "font", "overview", "-p", str(mixed_hex), "-o", str(guarded), "--extended"],
+        ).exit_code
+        == 1
+    )
+    assert guarded.read_bytes() == b"original"
+    assert (
+        runner.invoke(
+            cli,
+            [
+                "convert",
+                "page",
+                "hex2img",
+                "-p",
+                str(mixed_hex),
+                "-g",
+                "00",
+                "-o",
+                str(guarded),
+                "--extended",
+            ],
+        ).exit_code
+        == 1
+    )
+    assert guarded.read_bytes() == b"original"

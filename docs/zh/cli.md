@@ -27,6 +27,7 @@ unifont-utils hex add --help
 | `-s`, `--hex` | `.hex`位图 |
 | `-c`, `--color_scheme` | 图片的[配色方案](color_scheme.md)（`convert`命令组） |
 | `-f`, `--format` | 图片格式，默认由文件扩展名决定 |
+| `--extended` | 读写`.hex`时允许4、12和20像素扩展字宽（默认仅允许8和16） |
 
 输入有误（例如码位不存在、位图格式错误、文件无法读取）时，命令会输出`Error: <原因>`并以状态码1退出。
 

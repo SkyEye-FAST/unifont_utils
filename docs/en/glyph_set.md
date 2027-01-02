@@ -20,7 +20,7 @@ glyphs = GlyphSet.load_hex_file("unifont.hex")
 glyphs.save_hex_file("output.hex")
 ```
 
-- Blank lines are ignored when reading. A malformed line or a repeated code point raises a `ValueError` that names the file and line.
+- Blank lines are ignored when reading. By default only standard 8x16 and 16x16 glyphs are accepted; pass `extended=True` to also accept 4x16, 12x16 and 20x16 glyphs. A malformed line or a repeated code point raises a `ValueError` that names the file and line.
 - Files are saved sorted by code point, in UTF-8 with `\n` line endings.
 
 To check a file without loading it, use [`check_hex_file`](formats.md#checking-hex-files), which lists every problem instead of stopping at the first one.

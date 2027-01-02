@@ -20,7 +20,7 @@ glyphs = GlyphSet.load_hex_file("unifont.hex")
 glyphs.save_hex_file("output.hex")
 ```
 
-- 读取时忽略空行。某一行格式错误或码位重复时，会抛出`ValueError`，错误信息包含文件名和行号。
+- 读取时忽略空行。默认只接受标准的8x16和16x16字形，传入`extended=True`时也接受4x16、12x16和20x16字形。某一行格式错误或码位重复时，会抛出`ValueError`，错误信息包含文件名和行号。
 - 保存时按码位排序，使用UTF-8编码和`\n`换行。
 
 如果只想检查文件而不加载，可以使用[`check_hex_file`](formats.md#hex文件检查)，它会列出所有问题而不是在第一个错误处停止。

@@ -25,7 +25,7 @@ text = to_bdf(glyphs)
 glyphs = load_bdf_file("unifont.bdf")
 ```
 
-读取BDF时（`load_bdf_file`或`from_bdf`），每个字形的边界框会按其偏移放进8x16或16x16的单元。字宽（`DWIDTH`）必须为8或16，边界框必须能放进单元，否则会抛出`ValueError`，不会缩放或裁剪。`ENCODING -1`的字形没有码位，会被跳过。`load_bdf_file`还会校验文件是否完整（包含`STARTFONT`、`CHARS`及相符的记录总数，以及`ENDFONT`；计数包含未编码字形），而`from_bdf`也接受字形片段。
+读取BDF时（`load_bdf_file`或`from_bdf`），每个字形的边界框会按其偏移放进4x16、8x16、12x16、16x16或20x16的单元。字宽（`DWIDTH`）必须为4、8、12、16或20，边界框必须能放进单元，否则会抛出`ValueError`，不会缩放或裁剪。4、12和20宽字形的位图行在BDF中向右补零到整字节。`ENCODING -1`的字形没有码位，会被跳过。`load_bdf_file`还会校验文件是否完整（包含`STARTFONT`、`CHARS`及相符的记录总数，以及`ENDFONT`；计数包含未编码字形），而`from_bdf`也接受字形片段。
 
 ## GNU hexdraw文本
 

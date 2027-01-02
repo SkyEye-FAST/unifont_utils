@@ -9,6 +9,7 @@ import click
 from unifont_utils._io import atomic_write
 from unifont_utils.cli._options import (
     color_scheme,
+    extended_widths,
     hex_string,
     image_format,
     input_path,
@@ -51,7 +52,7 @@ def single_hex2img(
 
 
 @single.command(name="img2hex")
-@input_path("Input 8x16 or 16x16 image.")
+@input_path("Input 4x16, 8x16, 12x16, 16x16 or 20x16 image.")
 @color_scheme("Image colors; detected from the image when omitted.")
 def single_img2hex(path: str, color_scheme: str | None) -> None:
     """Print the .hex bitmap of an image."""
@@ -68,16 +69,22 @@ def page() -> None:
 @page.command(name="hex2img")
 @input_path()
 @page_option
+@extended_widths
 @output_path
 @image_format
 @color_scheme("Image colors.  [default: black_and_white]")
 def page_hex2img(
-    path: str, page: str, output: str, img_format: str | None, color_scheme: str | None
+    path: str,
+    page: str,
+    extended: bool,
+    output: str,
+    img_format: str | None,
+    color_scheme: str | None,
 ) -> None:
-    """Draw a page of a .hex file."""
+    """Draw a page of a .hex file (target page glyphs must be 8 or 16 pixels wide)."""
     from unifont_utils.formats.page import save_page_image
 
-    glyphs = GlyphSet.load_hex_file(path)
+    glyphs = GlyphSet.load_hex_file(path, extended=extended)
     scheme = color_scheme or ColorScheme.BLACK_AND_WHITE
     save_page_image(glyphs, page, output, color_scheme=scheme, img_format=img_format)
     click.echo(f"Saved page {page.upper()} to: {output}")
@@ -113,42 +120,46 @@ def font() -> None:
     default="BMP",
     show_default=True,
 )
-def font_images(path: str, directory: str, img_format: str) -> None:
+@extended_widths
+def font_images(path: str, directory: str, img_format: str, extended: bool) -> None:
     """Save every glyph as U+<code point> image in a directory."""
     from unifont_utils.formats.image import save_glyph_images
 
-    save_glyph_images(GlyphSet.load_hex_file(path), directory, img_format)
+    save_glyph_images(GlyphSet.load_hex_file(path, extended=extended), directory, img_format)
 
 
 @font.command(name="overview")
 @input_path()
 @output_path
 @click.option("--plane", type=click.IntRange(0, 16), default=0, show_default=True)
-def font_overview(path: str, output: str, plane: int) -> None:
-    """Draw a whole Unicode plane in a 4096x4096 image."""
+@extended_widths
+def font_overview(path: str, output: str, plane: int, extended: bool) -> None:
+    """Draw a whole Unicode plane in a 4096x4096 image (widths up to 16 pixels)."""
     from unifont_utils.formats.image import save_plane_image
 
-    save_plane_image(GlyphSet.load_hex_file(path), output, plane)
+    save_plane_image(GlyphSet.load_hex_file(path, extended=extended), output, plane)
 
 
 @font.command(name="columns")
 @input_path()
+@extended_widths
 @output_path
-def font_columns(path: str, output: str) -> None:
+def font_columns(path: str, extended: bool, output: str) -> None:
     """Save glyphs column by column for display controllers, as GNU unihexpose does."""
-    glyphs = GlyphSet.load_hex_file(path)
+    glyphs = GlyphSet.load_hex_file(path, extended=extended)
     with atomic_write(output, encoding="utf-8", newline="\n") as file:
         file.writelines(f"{g.code_point}:{column_hex(g)}\n" for g in glyphs)
 
 
 @font.command(name="hex2text")
 @input_path()
+@extended_widths
 @output_path
-def font_hex2text(path: str, output: str) -> None:
+def font_hex2text(path: str, extended: bool, output: str) -> None:
     """Convert a .hex file to GNU hexdraw text."""
     from unifont_utils.formats.hexdraw import to_hexdraw
 
-    text = to_hexdraw(GlyphSet.load_hex_file(path))
+    text = to_hexdraw(GlyphSet.load_hex_file(path, extended=extended))
     with atomic_write(output, encoding="utf-8", newline="\n") as file:
         file.write(text)
 
@@ -167,7 +178,7 @@ def font_text2hex(path: str, output: str) -> None:
 @input_path("Input BDF font.")
 @output_path
 def font_import_bdf(path: str, output: str) -> None:
-    """Convert a BDF font whose glyphs fit 8x16 or 16x16 cells to a .hex file."""
+    """Convert a BDF font with 4-, 8-, 12-, 16- or 20-pixel wide glyphs to a .hex file."""
     from unifont_utils.formats.bdf import load_bdf_file
 
     load_bdf_file(path).save_hex_file(output)
@@ -188,6 +199,7 @@ def font_import_bdf(path: str, output: str) -> None:
     type=click.Path(exists=True, dir_okay=False),
     help="TTF/OTF: .hex file of nonprinting glyphs, for zero advance widths.",
 )
+@extended_widths
 def font_export(
     path: str,
     output: str,
@@ -195,9 +207,10 @@ def font_export(
     family: str,
     combining: str | None,
     nonprinting: str | None,
+    extended: bool,
 ) -> None:
     """Convert a .hex file to BDF, TrueType or CFF OpenType."""
-    glyphs = GlyphSet.load_hex_file(path)
+    glyphs = GlyphSet.load_hex_file(path, extended=extended)
     if font_format == "bdf":
         from unifont_utils.formats.bdf import save_bdf_file
 
@@ -212,5 +225,9 @@ def font_export(
         family=family,
         font_format=font_format,
         combining=read_combining(combining) if combining else None,
-        nonprinting=GlyphSet.load_hex_file(nonprinting).code_points if nonprinting else (),
+        nonprinting=(
+            GlyphSet.load_hex_file(nonprinting, extended=extended).code_points
+            if nonprinting
+            else ()
+        ),
     )

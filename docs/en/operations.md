@@ -68,7 +68,7 @@ For `diff_glyphs`, which compares two glyphs pixel by pixel, see [Patterns and d
 
 ## Transformations
 
-`rotate_glyph` rotates a glyph clockwise by quarter turns and always returns a 16x16 glyph. 8x16 glyphs are first centered in a 16-pixel-wide cell; `quarter_turns=0` only centers them:
+`rotate_glyph` rotates a glyph clockwise by quarter turns and always returns a 16x16 glyph. Glyphs narrower than 16 pixels (4, 8 or 12) are first centered in a 16-pixel-wide cell; 20-pixel glyphs raise a `ValueError`. `quarter_turns=0` only centers them:
 
 ``` python
 from unifont_utils.operations import rotate_glyph

@@ -8,7 +8,7 @@ from collections.abc import Iterable, Iterator
 from pathlib import Path
 
 from unifont_utils._io import atomic_write
-from unifont_utils.base import FilePath
+from unifont_utils.base import SUPPORTED_WIDTHS, FilePath
 from unifont_utils.glyph import Glyph
 from unifont_utils.glyph_set import GlyphSet
 
@@ -19,11 +19,12 @@ def _iter_bdf_lines(glyphs: GlyphSet, family: str = "Unifont") -> Iterator[str]:
     """Yield each line of a BDF 2.1 font terminated with a newline."""
     xlfd_family = "".join(char if char.isalnum() else "_" for char in family)
     safe_family = family.replace("\r", " ").replace("\n", " ").replace('"', '""')
+    bbox_width = max(16, max((glyph.width for glyph in glyphs), default=16))
     yield from (
         "STARTFONT 2.1\n",
         f"FONT -misc-{xlfd_family}-medium-r-normal--16-160-75-75-c-80-iso10646-1\n",
         "SIZE 16 75 75\n",
-        "FONTBOUNDINGBOX 16 16 0 -2\n",
+        f"FONTBOUNDINGBOX {bbox_width} 16 0 -2\n",
         "STARTPROPERTIES 8\n",
         f'FAMILY_NAME "{safe_family}"\n',
         'WEIGHT_NAME "Medium"\n',
@@ -45,8 +46,9 @@ def _iter_bdf_lines(glyphs: GlyphSet, family: str = "Unifont") -> Iterator[str]:
         yield f"DWIDTH {width} 0\n"
         yield f"BBX {width} 16 0 -2\n"
         yield "BITMAP\n"
+        pad = "0" if digits % 2 else ""
         for y in range(16):
-            yield f"{hex_str[y * digits : (y + 1) * digits]}\n"
+            yield f"{hex_str[y * digits : (y + 1) * digits]}{pad}\n"
         yield "ENDCHAR\n"
     yield "ENDFONT\n"
 
@@ -81,8 +83,11 @@ def _cell_glyph(properties: dict[str, str], rows: list[str], ascent: int) -> Gly
         raise ValueError(f"Glyph {code}: invalid BDF DWIDTH: {properties['DWIDTH']!r}.")
     advance, _ = map(int, dwidth_parts)
     top = ascent - y_offset - height
-    if advance not in {8, 16} or x_offset < 0 or x_offset + width > advance:
-        raise ValueError(f"Glyph {code} is not 8 or 16 pixels wide.")
+    if advance not in SUPPORTED_WIDTHS or x_offset < 0 or x_offset + width > advance:
+        raise ValueError(
+            f"BDF format only supports 4, 8, 12, 16 or 20 pixel widths; "
+            f"glyph {code} has advance width {advance}."
+        )
     if top < 0 or top + height > 16:
         raise ValueError(f"Glyph {code} does not fit in 16 rows.")
     if len(rows) != height:

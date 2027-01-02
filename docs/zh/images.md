@@ -4,7 +4,7 @@
 
 ## 单个字形
 
-`save_glyph_image`把字形保存为8x16或16x16的图片，`load_glyph_image`从图片读取字形：
+`save_glyph_image`把字形保存为4x16、8x16、12x16、16x16或20x16的图片，`load_glyph_image`从图片读取字形：
 
 ``` python
 from unifont_utils.formats import load_glyph_image, save_glyph_image
@@ -18,7 +18,7 @@ glyph = load_glyph_image("5B57", "5B57.png", color_scheme="transparent_and_white
 
 - 图片格式默认由文件扩展名决定，也可以通过`img_format`参数指定Pillow支持的格式名。
 - BMP图片没有透明通道，透明背景的配色方案保存为BMP时，会改用不透明的对应方案：`transparent_and_black`改为`black_and_white`，`transparent_and_white`改为`inverted_black_and_white`。
-- 读取时省略`color_scheme`会优先使用`save_glyph_image`写入PNG的配色元数据，否则自动检测配色方案。图片尺寸不是8x16或16x16时会抛出`ValueError`。
+- 读取时省略`color_scheme`会优先使用`save_glyph_image`写入PNG的配色元数据，否则自动检测配色方案。图片尺寸不是4x16、8x16、12x16、16x16或20x16时会抛出`ValueError`。
 
 ## 批量导出
 
@@ -30,7 +30,7 @@ from unifont_utils.formats import save_glyph_images
 save_glyph_images(glyphs, "images", img_format="PNG")
 ```
 
-`save_plane_image`把一个Unicode平面画在一张4096x4096的白底黑字图片上，每个码位占一个16x16的格子。码位的低8位决定列，再往上的8位决定行，例如U+4E2D位于第0x4E行、第0x2D列：
+`save_plane_image`把一个Unicode平面画在一张4096x4096的白底黑字图片上，每个码位占一个16x16的格子（支持宽度不超过16像素；20像素字形会抛出`ValueError`）。码位的低8位决定列，再往上的8位决定行，例如U+4E2D位于第0x4E行、第0x2D列：
 
 ``` python
 from unifont_utils.formats import save_plane_image

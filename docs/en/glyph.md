@@ -31,7 +31,7 @@ Glyphs are 16 pixels high and 8 or 16 pixels wide. The bitmap lists the rows fro
 
 ## Creating a `Glyph`
 
-A `Glyph` holds a code point and its bitmap. The code point is a hexadecimal string (in either case, without the "U+" prefix) or an integer, and the bitmap must have 32 or 64 hexadecimal digits:
+A `Glyph` holds a code point and its bitmap. The code point is a hexadecimal string (in either case, without the "U+" prefix) or an integer, and the bitmap is 16 pixels high with a supported width of 4, 8, 12, 16 or 20 pixels (16, 32, 48, 64 or 80 hexadecimal digits; GNU Unifont's standard widths are 8 and 16):
 
 ``` python
 from unifont_utils import Glyph
