@@ -258,6 +258,31 @@ def test_opentype_supports_unicode_family_names(glyphs, tmp_path, font_format):
         assert font["hmtx"].metrics["uni01F600"][0] == 1024
 
 
+@pytest.mark.parametrize("font_format", ["ttf", "otf"])
+def test_opentype_merges_identical_consecutive_runs(tmp_path, font_format):
+    glyphs = GlyphSet(
+        [
+            ("0041", "8001" * 16),
+            ("0042", "F0F0" * 4 + "0F0F" * 4 + "F0F0" * 4 + "FFFF" * 4),
+        ]
+    )
+    path = tmp_path / f"merged.{font_format}"
+    save_opentype(glyphs, path, font_format=font_format)
+    with TTFont(path) as font:
+        if font_format == "ttf":
+            assert font["glyf"]["uni0041"].numberOfContours == 2
+        else:
+            from fontTools.pens.recordingPen import RecordingPen
+
+            pen = RecordingPen()
+            font.getGlyphSet()["uni0041"].draw(pen)
+            assert sum(op == "closePath" for op, _ in pen.value) == 2
+        assert font["hmtx"].metrics["uni0041"] == (1024, 0)
+    mask = ImageFont.truetype(str(path), 16).getmask("A")
+    assert mask.size == (16, 16)
+    assert sum(pixel > 0 for pixel in mask) == 32
+
+
 def test_image_exports_keep_code_point_positions(tmp_path):
     glyphs = GlyphSet([("0001", "80" + "00" * 15), ("010002", "0001" + "0000" * 15)])
     save_glyph_images(glyphs, tmp_path / "glyphs", "PNG")

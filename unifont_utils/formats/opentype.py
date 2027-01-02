@@ -16,29 +16,51 @@ PIXEL = 64
 """Font units per pixel; 16 pixels make the 1024-unit em square."""
 
 
+def _emit_rect(
+    pen,
+    left_px: int,
+    right_px: int,
+    top_row: int,
+    bottom_row: int,
+    x_offset: int,
+    *,
+    clockwise: bool,
+) -> None:
+    left, right = (left_px + x_offset) * PIXEL, (right_px + x_offset) * PIXEL
+    bottom, top = (14 - bottom_row) * PIXEL, (14 - top_row) * PIXEL
+    points = [(left, bottom), (left, top), (right, top), (right, bottom)]
+    if not clockwise:
+        points.reverse()
+    pen.moveTo(points[0])
+    for point in points[1:]:
+        pen.lineTo(point)
+    pen.closePath()
+
+
 def _draw(pen, glyph: Glyph, x_offset: int, *, clockwise: bool) -> int:
-    """Draw each horizontal run of pixels as a rectangle; return the left side bearing."""
+    """Draw maximal vertical runs of identical horizontal pixel spans; return LSB."""
     data, width = glyph.data, glyph.width
     leftmost = None
+    active: dict[tuple[int, int], int] = {}
     for y in range(16):
+        row_runs: set[tuple[int, int]] = set()
         x = 0
+        row_offset = y * width
         while x < width:
-            if not data[y * width + x]:
+            if not data[row_offset + x]:
                 x += 1
                 continue
             start = x
-            while x < width and data[y * width + x]:
+            while x < width and data[row_offset + x]:
                 x += 1
             leftmost = start if leftmost is None else min(leftmost, start)
-            left, right = (start + x_offset) * PIXEL, (x + x_offset) * PIXEL
-            bottom, top = (13 - y) * PIXEL, (14 - y) * PIXEL
-            points = [(left, bottom), (left, top), (right, top), (right, bottom)]
-            if not clockwise:
-                points.reverse()
-            pen.moveTo(points[0])
-            for point in points[1:]:
-                pen.lineTo(point)
-            pen.closePath()
+            row_runs.add((start, x))
+        for span in [span for span in active if span not in row_runs]:
+            _emit_rect(pen, span[0], span[1], active.pop(span), y, x_offset, clockwise=clockwise)
+        for span in sorted(row_runs):
+            active.setdefault(span, y)
+    for span, start_y in sorted(active.items()):
+        _emit_rect(pen, span[0], span[1], start_y, 16, x_offset, clockwise=clockwise)
     return 0 if leftmost is None else (leftmost + x_offset) * PIXEL
 
 
