@@ -1,5 +1,6 @@
 """Generated glyphs, checked against the output of the GNU Unifont programs."""
 
+import pytest
 from click.testing import CliRunner
 
 from unifont_utils import GlyphSet
@@ -16,6 +17,8 @@ def test_code_point_boxes():
     )
     glyphs = fill_ranges([("FFFF", "010000"), ("010000", "010001")])
     assert glyphs.code_points == ["FFFF", "010000", "010001"]
+    with pytest.raises(ValueError, match="exceeds end"):
+        fill_ranges([("010001", "FFFF")])
 
 
 def test_braille():

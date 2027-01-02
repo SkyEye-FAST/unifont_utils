@@ -27,8 +27,10 @@ class Pattern:
 
     def __post_init__(self) -> None:
         """Validate the dimensions and pixel values."""
+        if not 3 <= self.width <= 16:
+            raise ValueError("Pattern width and height must be between 3 and 16 pixels.")
         self.height = self.height or len(self.data) // self.width
-        if not (3 <= self.width <= 16 and 3 <= self.height <= 16):
+        if not 3 <= self.height <= 16:
             raise ValueError("Pattern width and height must be between 3 and 16 pixels.")
         if len(self.data) != self.width * self.height:
             raise ValueError("Pattern data must contain exactly width * height pixels.")

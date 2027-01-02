@@ -12,12 +12,6 @@ from unifont_utils.colors import ColorScheme
 from unifont_utils.glyph import Glyph
 from unifont_utils.glyph_set import GlyphSet
 
-# BMP files have no transparency, so transparent schemes are saved with an opaque background.
-_OPAQUE = {
-    ColorScheme.TRANSPARENT_AND_BLACK: ColorScheme.BLACK_AND_WHITE,
-    ColorScheme.TRANSPARENT_AND_WHITE: ColorScheme.INVERTED_BLACK_AND_WHITE,
-}
-
 
 def load_glyph_image(
     code_point: CodePoint,
@@ -53,7 +47,7 @@ def save_glyph_image(
     """Save a glyph as an image; the format defaults to the file extension."""
     scheme = ColorScheme(color_scheme)
     if (img_format or Path(file_path).suffix.lstrip(".")).upper() == "BMP":
-        scheme = _OPAQUE.get(scheme, scheme)
+        scheme = scheme.opaque
     with Image.new("RGBA", (glyph.width, 16)) as image:
         image.putdata(scheme.to_rgba(glyph.data))
         image.save(file_path, img_format)
@@ -66,15 +60,18 @@ def save_glyph_images(
     color_scheme: str | ColorScheme = ColorScheme.BLACK_AND_WHITE,
 ) -> None:
     """Save every glyph as ``U+<code point>.<format>`` in a directory."""
+    scheme = ColorScheme(color_scheme)
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
     for glyph in glyphs:
         path = directory / f"U+{glyph.code_point}.{img_format.lower()}"
-        save_glyph_image(glyph, path, color_scheme, img_format)
+        save_glyph_image(glyph, path, scheme, img_format)
 
 
 def save_plane_image(glyphs: GlyphSet, file_path: FilePath, plane: int = 0) -> None:
     """Save a 4096x4096 black-on-white image of a plane, a 16x16 cell per code point."""
+    if isinstance(plane, bool) or not isinstance(plane, int) or not 0 <= plane <= 16:
+        raise ValueError("The plane must be between 0 and 16.")
     with Image.new("1", (4096, 4096), 1) as image:
         for glyph in glyphs:
             code = int(glyph.code_point, 16)

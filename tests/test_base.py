@@ -13,7 +13,10 @@ def test_normalize_code_point(code_point, expected):
     assert normalize_code_point(code_point) == expected
 
 
-@pytest.mark.parametrize("code_point", [-1, 0x110000, "", "ZZ", "U+0041"])
+@pytest.mark.parametrize(
+    "code_point",
+    [-1, 0x110000, "", "ZZ", "U+0041", "0x41", "+41", "00_41", " 41 ", True, False, 65.5],
+)
 def test_normalize_code_point_rejects_invalid_values(code_point):
     with pytest.raises(ValueError, match="Invalid code point"):
         normalize_code_point(code_point)

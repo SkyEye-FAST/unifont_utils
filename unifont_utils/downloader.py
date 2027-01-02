@@ -4,6 +4,7 @@
 
 import gzip
 import io
+import math
 import re
 from collections.abc import Callable
 from pathlib import Path
@@ -45,6 +46,13 @@ class UnifontDownloader:
 
     def __init__(self, timeout: float = 30) -> None:
         """Create a downloader whose requests time out after ``timeout`` seconds."""
+        if (
+            isinstance(timeout, bool)
+            or not isinstance(timeout, (int, float))
+            or not (timeout > 0)
+            or math.isinf(timeout)
+        ):
+            raise ValueError("Timeout must be a positive finite number.")
         self.timeout = timeout
 
     @classmethod
@@ -131,6 +139,8 @@ class UnifontDownloader:
         version = self.normalize_version(version) if version else self.latest_version()
         variant = self.normalize_variant(variant)
         output_path = Path(output) if output else Path.cwd() / f"{variant}-{version}.hex"
+        if output_path.is_dir():
+            raise IsADirectoryError(f"Destination is a directory: {output_path}")
         if output_path.exists() and not force:
             raise FileExistsError(f"Destination already exists: {output_path}")
 
@@ -146,7 +156,8 @@ class UnifontDownloader:
         """Return the body of a URL, reporting progress as it streams."""
         with requests.get(url, headers=self.HEADERS, timeout=self.timeout, stream=True) as response:
             response.raise_for_status()
-            total = int(response.headers.get("Content-Length", 0)) or None
+            raw_length = response.headers.get("Content-Length", "").strip()
+            total = int(raw_length) if raw_length.isdigit() and int(raw_length) > 0 else None
             buffer = io.BytesIO()
             if progress_callback:
                 progress_callback(0, total)

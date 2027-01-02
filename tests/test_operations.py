@@ -46,6 +46,10 @@ def test_selection_and_statistics():
         "removed": ["0041", "10FFFF"],
         "changed": ["00FF"],
     }
+    with pytest.raises(ValueError, match="exceeds end"):
+        select_range(glyphs, "0100", "00FF")
+    with pytest.raises(ValueError, match="exceeds end"):
+        coverage(glyphs, [("0100", "00FF", "Reversed")])
 
 
 def test_hangul_selections_have_official_sizes():

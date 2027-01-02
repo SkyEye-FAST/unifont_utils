@@ -6,7 +6,13 @@ from bisect import bisect_left, bisect_right
 from collections import Counter
 from collections.abc import Iterable, Mapping
 
-from unifont_utils.base import CodePoint, CodePoints, code_point_value, normalize_code_point
+from unifont_utils.base import (
+    CodePoint,
+    CodePoints,
+    code_point_value,
+    format_code_point,
+    normalize_code_point,
+)
 from unifont_utils.glyph import Glyph
 from unifont_utils.glyph_set import GlyphSet
 
@@ -50,6 +56,10 @@ def merge_glyph_sets(*glyph_sets: GlyphSet) -> GlyphSet:
 def select_range(glyphs: GlyphSet, start: CodePoint, end: CodePoint) -> GlyphSet:
     """Copy the glyphs of an inclusive code point range."""
     first, last = code_point_value(start), code_point_value(end)
+    if first > last:
+        raise ValueError(
+            f"Range start {format_code_point(first)} exceeds end {format_code_point(last)}."
+        )
     return GlyphSet(
         glyph.copy() for glyph in glyphs if first <= code_point_value(glyph.code_point) <= last
     )
@@ -82,6 +92,10 @@ def coverage(
     result: list[dict[str, str | int]] = []
     for start, end, name in blocks:
         first, last = code_point_value(start), code_point_value(end)
+        if first > last:
+            raise ValueError(
+                f"Range start {format_code_point(first)} exceeds end {format_code_point(last)}."
+            )
         defined = bisect_right(codes, last) - bisect_left(codes, first)
         result.append(
             {

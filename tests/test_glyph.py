@@ -11,8 +11,12 @@ def test_converter_round_trips_pixels():
     data = [1 if i % 3 == 0 else 0 for i in range(256)]
     assert Converter.to_hex([1, 0, 1, 0, 1, 0, 1, 0]) == "AA"
     assert Converter.to_img_data(Converter.to_hex(data)) == data
-    with pytest.raises(ValueError):
-        Converter.to_hex([0, 2])
+    for invalid in ([], [0, 2], [10, 10, 10, 10], [-1, 0, 0, 0], ["0", "1", "0", "1"], [True, 0]):
+        with pytest.raises(ValueError):
+            Converter.to_hex(invalid)
+    for invalid_hex in ("", "-80", "0x80", " 80 ", "8_0"):
+        with pytest.raises(ValueError):
+            Converter.to_img_data(invalid_hex)
 
 
 def test_glyph_exposes_bitmap_as_hex_and_pixels():
@@ -45,7 +49,7 @@ def test_glyph_records_and_equality():
 
 def test_patterns_validate_dimensions_and_values():
     assert SearchPattern([1] * 12, 3).height == 4
-    for args in (([1] * 8, 2, 4), ([1] * 10, 3, 3), ([0] * 9, 17)):
+    for args in (([1] * 8, 2, 4), ([1] * 10, 3, 3), ([0] * 9, 17), ([1] * 9, 0)):
         with pytest.raises(ValueError):
             SearchPattern(*args)
     with pytest.raises(ValueError):

@@ -31,6 +31,11 @@ class ColorScheme(StrEnum):
         """Color of set pixels."""
         return _COLORS[self][1]
 
+    @property
+    def opaque(self) -> Self:
+        """Opaque counterpart for formats without transparency, such as BMP."""
+        return _OPAQUE.get(self, self)
+
     @classmethod
     def detect(cls, pixels: Iterable[RGBA], background: RGBA) -> Self:
         """Detect the scheme of an image, assuming ``background`` is a background pixel.
@@ -71,6 +76,11 @@ _COLORS: dict[ColorScheme, tuple[RGBA, RGBA]] = {
     ColorScheme.INVERTED_BLACK_AND_WHITE: (BLACK, WHITE),
     ColorScheme.TRANSPARENT_AND_BLACK: (TRANSPARENT, BLACK),
     ColorScheme.TRANSPARENT_AND_WHITE: (TRANSPARENT, WHITE),
+}
+
+_OPAQUE: dict[ColorScheme, ColorScheme] = {
+    ColorScheme.TRANSPARENT_AND_BLACK: ColorScheme.BLACK_AND_WHITE,
+    ColorScheme.TRANSPARENT_AND_WHITE: ColorScheme.INVERTED_BLACK_AND_WHITE,
 }
 
 __all__ = ["BLACK", "RGBA", "TRANSPARENT", "WHITE", "ColorScheme"]

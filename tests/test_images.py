@@ -4,8 +4,13 @@ import pytest
 from PIL import Image
 
 from unifont_utils import ColorScheme, Glyph, GlyphSet
-from unifont_utils.formats.image import load_glyph_image, save_glyph_image
-from unifont_utils.formats.page import image_to_hex_page, save_page_image
+from unifont_utils.formats.image import (
+    load_glyph_image,
+    save_glyph_image,
+    save_glyph_images,
+    save_plane_image,
+)
+from unifont_utils.formats.page import _normalize_page, image_to_hex_page, save_page_image
 
 
 @pytest.fixture()
@@ -52,3 +57,32 @@ def test_page_image_size_is_checked(tmp_path):
     Image.new("RGBA", (10, 10)).save(tmp_path / "bad.png")
     with pytest.raises(ValueError, match="576x544"):
         image_to_hex_page(tmp_path / "bad.png", 0)
+
+
+@pytest.mark.parametrize(
+    "scheme",
+    [ColorScheme.TRANSPARENT_AND_BLACK, ColorScheme.TRANSPARENT_AND_WHITE],
+)
+def test_bmp_page_images_are_opaque(tmp_path, glyphs, scheme):
+    path = tmp_path / "page.bmp"
+    save_page_image(glyphs, "4E", path, color_scheme=scheme)
+    assert image_to_hex_page(path, "4E") == glyphs
+
+
+@pytest.mark.parametrize("plane", [-1, 17, True])
+def test_save_plane_image_rejects_invalid_plane(tmp_path, glyphs, plane):
+    with pytest.raises(ValueError, match="between 0 and 16"):
+        save_plane_image(glyphs, tmp_path / "plane.png", plane)
+
+
+def test_save_glyph_images_validates_scheme_before_mkdir(tmp_path, glyphs):
+    target = tmp_path / "out_dir"
+    with pytest.raises(ValueError):
+        save_glyph_images(glyphs, target, color_scheme="not_a_scheme")
+    assert not target.exists()
+
+
+@pytest.mark.parametrize("page", [True, 1.5, "+4E", "0x4E", 0x1100])
+def test_normalize_page_rejects_invalid_values(page):
+    with pytest.raises(ValueError, match="between 0x0 and 0x10FF"):
+        _normalize_page(page)

@@ -9,7 +9,7 @@ Andrew Miller.
 
 from collections.abc import Iterable
 
-from unifont_utils.base import CodePoint, code_point_value, normalize_code_point
+from unifont_utils.base import CodePoint, code_point_value, format_code_point, normalize_code_point
 from unifont_utils.glyph import Glyph
 from unifont_utils.glyph_set import GlyphSet
 
@@ -85,7 +85,12 @@ def fill_ranges(ranges: Iterable[tuple[CodePoint, CodePoint]]) -> GlyphSet:
     """Return code point boxes for inclusive ranges; overlapping ranges are combined."""
     result = GlyphSet()
     for start, end in ranges:
-        for code in range(code_point_value(start), code_point_value(end) + 1):
+        first, last = code_point_value(start), code_point_value(end)
+        if first > last:
+            raise ValueError(
+                f"Range start {format_code_point(first)} exceeds end {format_code_point(last)}."
+            )
+        for code in range(first, last + 1):
             if code not in result:
                 result.add_glyph(code_point_glyph(code))
     return result

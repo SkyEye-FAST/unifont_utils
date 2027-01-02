@@ -59,3 +59,46 @@ def test_failed_download_keeps_existing_file(tmp_path, monkeypatch):
     with pytest.raises(OSError):
         downloader.download_hex("17.0.03", path, force=True)
     assert path.read_text(encoding="utf-8") == "original"
+
+
+@pytest.mark.parametrize("timeout", [0, -1, True, float("nan"), float("inf")])
+def test_downloader_rejects_invalid_timeout(timeout):
+    with pytest.raises(ValueError, match="positive finite"):
+        UnifontDownloader(timeout)
+
+
+def test_downloader_rejects_directory_output(tmp_path, monkeypatch):
+    called = []
+    downloader = UnifontDownloader()
+    monkeypatch.setattr(downloader, "_download", lambda *args: called.append(args))
+    with pytest.raises(IsADirectoryError):
+        downloader.download_hex("17.0.03", tmp_path, force=True)
+    assert called == []
+
+
+@pytest.mark.parametrize("header", ["unknown", "-5", "0"])
+def test_downloader_handles_invalid_content_length(monkeypatch, header):
+    import requests
+
+    class FakeResponse:
+        headers = {"Content-Length": header}
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def raise_for_status(self):
+            pass
+
+        def iter_content(self, size):
+            yield b"ok"
+
+    seen = []
+    monkeypatch.setattr(requests, "get", lambda *args, **kwargs: FakeResponse())
+    data = UnifontDownloader()._download(
+        "https://example.invalid/a", lambda n, t: seen.append((n, t))
+    )
+    assert data == b"ok"
+    assert seen == [(0, None), (2, None)]

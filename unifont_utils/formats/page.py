@@ -8,6 +8,7 @@ and column hold labels, and the code point ``page * 256 + offset`` is drawn in c
 of its cell.
 """
 
+import re
 import struct
 from pathlib import Path
 
@@ -20,6 +21,7 @@ from unifont_utils.glyph_set import GlyphSet
 
 WIDTH = 18 * 32
 HEIGHT = 17 * 32
+_HEX_PAGE = re.compile(r"[0-9A-Fa-f]+")
 
 # 8x16 label glyphs from unihex2bmp: the hexadecimal digits, "U" and "+".
 _LABELS = (
@@ -51,10 +53,15 @@ def _label(index: int) -> list[int]:
 
 
 def _normalize_page(page: int | str) -> int:
-    page = int(page, 16) if isinstance(page, str) else page
-    if not 0 <= page <= 0x10FF:
+    if isinstance(page, str):
+        value = int(page, 16) if _HEX_PAGE.fullmatch(page) else -1
+    elif isinstance(page, int) and not isinstance(page, bool):
+        value = page
+    else:
+        value = -1
+    if not 0 <= value <= 0x10FF:
         raise ValueError("The page must be between 0x0 and 0x10FF.")
-    return page
+    return value
 
 
 def _render(glyphs: GlyphSet, page: int) -> Image.Image:
@@ -148,7 +155,10 @@ def save_page_image(
     img_format: str | None = None,
 ) -> Path:
     """Render and save a page; the format defaults to the file extension."""
-    with hex_page_to_image(glyphs, page, color_scheme=color_scheme) as image:
+    scheme = ColorScheme(color_scheme)
+    if (img_format or Path(output).suffix.lstrip(".")).upper() == "BMP":
+        scheme = scheme.opaque
+    with hex_page_to_image(glyphs, page, color_scheme=scheme) as image:
         image.save(output, img_format)
     return Path(output)
 

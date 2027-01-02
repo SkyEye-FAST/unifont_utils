@@ -12,6 +12,7 @@ CodePoint: TypeAlias = str | int
 CodePoints: TypeAlias = Iterable[CodePoint]
 
 _HEX_BITMAP = re.compile(r"[0-9A-Fa-f]{32}|[0-9A-Fa-f]{64}")
+_HEX_CODE_POINT = re.compile(r"[0-9A-Fa-f]+")
 
 
 def code_point_value(code_point: CodePoint) -> int:
@@ -20,9 +21,11 @@ def code_point_value(code_point: CodePoint) -> int:
     Raises:
         ValueError: If the value is not a code point between U+0000 and U+10FFFF.
     """
-    try:
-        value = int(code_point, 16) if isinstance(code_point, str) else code_point
-    except ValueError:
+    if isinstance(code_point, str):
+        value = int(code_point, 16) if _HEX_CODE_POINT.fullmatch(code_point) else -1
+    elif isinstance(code_point, int) and not isinstance(code_point, bool):
+        value = code_point
+    else:
         value = -1
     if not 0 <= value <= 0x10FFFF:
         raise ValueError(f"Invalid code point: {code_point!r}.")
