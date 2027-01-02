@@ -1,10 +1,9 @@
 [project]
 name = "unifont-utils"
-dynamic = ["version"]
+dynamic = ["version", "readme"]
 description = "Unifont Utilities, but rewritten in Python."
 authors = [{ name = "SkyEye_FAST", email = "skyeyefast@foxmail.com" }]
 requires-python = ">=3.11,<4.0"
-readme = "README.md"
 license = "GPL-3.0-or-later"
 license-files = ["LICENSE"]
 keywords = ["unifont"]
@@ -52,6 +51,8 @@ docs = [
     "mkdocs-material>=9.6",
     "mkdocs-static-i18n>=1.3",
 ]
+
+[tool.hatch.metadata.hooks.custom]
 
 [tool.hatch.version]
 path = "unifont_utils/_version.py"
