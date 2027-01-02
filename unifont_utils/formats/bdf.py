@@ -57,8 +57,10 @@ def _cell_glyph(properties: dict[str, str], rows: list[str], ascent: int) -> Gly
         raise ValueError(f"Glyph {code} is not 8 or 16 pixels wide.")
     if top < 0 or top + height > 16:
         raise ValueError(f"Glyph {code} does not fit in 16 rows.")
+    if len(rows) != height:
+        raise ValueError(f"Glyph {code}: expected {height} bitmap rows, got {len(rows)}.")
     data = [0] * (advance * 16)
-    for y, row in enumerate(rows[:height]):
+    for y, row in enumerate(rows):
         bits = int(row, 16)
         for x in range(width):
             data[(top + y) * advance + x_offset + x] = (bits >> (len(row) * 4 - 1 - x)) & 1
@@ -72,7 +74,8 @@ def from_bdf(text: str) -> GlyphSet:
     rather than scaled or clipped, and unencoded glyphs are skipped.
 
     Raises:
-        ValueError: If a glyph is wider than 16 pixels or does not fit in the cell.
+        ValueError: If a glyph does not fit in the cell or its bitmap is incomplete
+            or has extra rows.
     """
     glyphs = GlyphSet()
     ascent = 14
@@ -81,6 +84,8 @@ def from_bdf(text: str) -> GlyphSet:
     for line in text.splitlines():
         key, _, value = line.strip().partition(" ")
         if rows is not None:
+            if not key or key.split(maxsplit=1)[0] == "COMMENT":
+                continue
             if key != "ENDCHAR":
                 rows.append(key)
                 continue
@@ -96,6 +101,8 @@ def from_bdf(text: str) -> GlyphSet:
             rows = []
         else:
             properties[key] = value
+    if rows is not None:
+        raise ValueError("Missing ENDCHAR after BITMAP.")
     return glyphs
 
 
