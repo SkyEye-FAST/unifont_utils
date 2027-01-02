@@ -11,6 +11,14 @@ from unifont_utils.converter import Converter
 from unifont_utils.patterns import ReplacePattern, SearchPattern
 
 
+def _pixels_to_hex(data: Iterable[int]) -> str:
+    """Validate that ``data`` has exactly 128 (8x16) or 256 (16x16) pixels."""
+    pixels = list(data)
+    if len(pixels) not in {128, 256}:
+        raise ValueError(f"Expected 128 or 256 pixels, got {len(pixels)}.")
+    return Converter.to_hex(pixels)
+
+
 class Glyph:
     """A code point and its bitmap, stored as a GNU Unifont ``.hex`` string.
 
@@ -32,7 +40,7 @@ class Glyph:
     @classmethod
     def from_data(cls, code_point: CodePoint, data: Iterable[int]) -> Self:
         """Create a glyph from 128 (8x16) or 256 (16x16) row-major pixels."""
-        return cls(code_point, Converter.to_hex(data))
+        return cls(code_point, _pixels_to_hex(data))
 
     @classmethod
     def parse(cls, record: str) -> Self:
@@ -82,7 +90,7 @@ class Glyph:
 
     @data.setter
     def data(self, data: Iterable[int]) -> None:
-        self.hex_str = Converter.to_hex(data)
+        self.hex_str = _pixels_to_hex(data)
 
     @property
     def character(self) -> str:

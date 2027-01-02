@@ -110,3 +110,38 @@ def test_save_plane_image_places_narrow_and_wide_glyphs(tmp_path):
         assert image.getpixel((17, 0)) != 0
         assert image.getpixel((32, 0)) == 0
         assert image.getpixel((47, 0)) == 0
+
+
+def test_png_round_trip_preserves_top_right_foreground_and_respects_override(tmp_path):
+    glyph = Glyph("0150", "01" + "00" * 15)
+    path = tmp_path / "0150.png"
+    save_glyph_image(glyph, path, ColorScheme.BLACK_AND_WHITE)
+    assert load_glyph_image("0150", path) == glyph
+    inverted = load_glyph_image("0150", path, ColorScheme.INVERTED_BLACK_AND_WHITE)
+    assert inverted != glyph
+
+    plain_path = tmp_path / "plain.png"
+    with Image.new("RGBA", (8, 16), (255, 255, 255, 255)) as image:
+        image.putpixel((7, 0), (0, 0, 0, 255))
+        image.save(plain_path)
+    assert load_glyph_image("0150", plain_path) == inverted
+
+
+def test_invalid_image_sizes_reject_before_convert(tmp_path, monkeypatch):
+    class StubImage:
+        size = (1024, 1024)
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def convert(self, mode):
+            raise AssertionError("convert should not be called for invalid size")
+
+    monkeypatch.setattr(Image, "open", lambda path: StubImage())
+    with pytest.raises(ValueError, match="8x16 or 16x16"):
+        load_glyph_image("0041", tmp_path / "dummy.png")
+    with pytest.raises(ValueError, match="576x544"):
+        image_to_hex_page(tmp_path / "dummy.png", 0)

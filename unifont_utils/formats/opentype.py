@@ -81,15 +81,20 @@ def save_opentype(
         outlines[name] = pen.glyph() if is_ttf else pen.getCharString()
         metrics[name] = (advance, left_side_bearing)
 
-    ps_name = "".join(char for char in family if char.isascii() and char.isalnum())[:54]
-    ps_name = (ps_name or "Unifont") + "-Regular"
+    ascii_stem = "".join(char for char in family if char.isascii() and char.isalnum())[:54]
+    cff_family = (
+        "".join(char for char in family if char.isascii() and char.isprintable()).strip()
+        or ascii_stem
+        or "Unifont"
+    )
+    ps_name = (ascii_stem or "Unifont") + "-Regular"
     builder = FontBuilder(16 * PIXEL, isTTF=is_ttf)
     builder.setupGlyphOrder(list(names))
     builder.setupCharacterMap({int(g.code_point, 16): f"uni{g.code_point}" for g in glyphs})
     if is_ttf:
         builder.setupGlyf(outlines)
     else:
-        font_info = {"FullName": family, "FamilyName": family, "Weight": "Regular"}
+        font_info = {"FullName": cff_family, "FamilyName": cff_family, "Weight": "Regular"}
         builder.setupCFF(ps_name, font_info, outlines, {})
     builder.setupHorizontalMetrics(metrics)
     builder.setupHorizontalHeader(ascent=14 * PIXEL, descent=-2 * PIXEL)

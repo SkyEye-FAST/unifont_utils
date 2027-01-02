@@ -181,11 +181,12 @@ def image_to_hex_page(
         ValueError: If the image is not 576x544 or its colors are not supported.
     """
     page = _normalize_page(page)
-    with Image.open(img_path) as source, source.convert("RGBA") as image:
-        if image.size != (WIDTH, HEIGHT):
+    with Image.open(img_path) as source:
+        if source.size != (WIDTH, HEIGHT):
             raise ValueError(f"Page images must be {WIDTH}x{HEIGHT} pixels.")
-        colors = image.getcolors(maxcolors=3)
-        raw = image.tobytes()
+        with source.convert("RGBA") as image:
+            colors = image.getcolors(maxcolors=3)
+            raw = image.tobytes()
     if colors is None:
         if color_scheme is None:
             raise ValueError("Images must use black and white, or transparency and one of them.")

@@ -6,11 +6,14 @@ import struct
 from pathlib import Path
 
 from PIL import Image
+from PIL.PngImagePlugin import PngInfo
 
 from unifont_utils.base import CodePoint, FilePath
 from unifont_utils.colors import ColorScheme
 from unifont_utils.glyph import Glyph
 from unifont_utils.glyph_set import GlyphSet
+
+_PNG_SCHEME_KEY = "unifont-utils:color_scheme"
 
 
 def load_glyph_image(
@@ -23,19 +26,28 @@ def load_glyph_image(
     Args:
         code_point: Code point of the glyph.
         file_path: Image file to read.
-        color_scheme: Colors of the image. Detected from the image when ``None``, taking
-            the top-right pixel as background unless the image has transparency.
+        color_scheme: Colors of the image. When ``None``, PNG color-scheme metadata
+            written by :func:`save_glyph_image` is used if present; otherwise the
+            scheme is detected, taking the top-right pixel as background unless the
+            image has transparency.
 
     Raises:
         ValueError: If the image size or colors are not supported.
     """
-    with Image.open(file_path) as source, source.convert("RGBA") as image:
-        if image.size not in {(8, 16), (16, 16)}:
+    with Image.open(file_path) as source:
+        if source.size not in {(8, 16), (16, 16)}:
             raise ValueError("Glyph images must be 8x16 or 16x16 pixels.")
-        pixels = list(struct.iter_unpack("4B", image.tobytes()))
-        background = pixels[image.width - 1]
-    scheme = ColorScheme.detect(pixels, background) if color_scheme is None else color_scheme
-    return Glyph.from_data(code_point, ColorScheme(scheme).to_data(pixels))
+        meta_scheme = source.info.get(_PNG_SCHEME_KEY)
+        with source.convert("RGBA") as image:
+            pixels = list(struct.iter_unpack("4B", image.tobytes()))
+            background = pixels[image.width - 1]
+    if color_scheme is not None:
+        resolved = ColorScheme(color_scheme)
+    elif isinstance(meta_scheme, str) and meta_scheme in ColorScheme._value2member_map_:
+        resolved = ColorScheme(meta_scheme)
+    else:
+        resolved = ColorScheme.detect(pixels, background)
+    return Glyph.from_data(code_point, resolved.to_data(pixels))
 
 
 def save_glyph_image(
@@ -46,11 +58,17 @@ def save_glyph_image(
 ) -> None:
     """Save a glyph as an image; the format defaults to the file extension."""
     scheme = ColorScheme(color_scheme)
-    if (img_format or Path(file_path).suffix.lstrip(".")).upper() == "BMP":
+    resolved_format = (img_format or Path(file_path).suffix.lstrip(".")).upper()
+    if resolved_format == "BMP":
         scheme = scheme.opaque
     with Image.new("RGBA", (glyph.width, 16)) as image:
         image.putdata(scheme.to_rgba(glyph.data))
-        image.save(file_path, img_format)
+        if resolved_format == "PNG":
+            pnginfo = PngInfo()
+            pnginfo.add_text(_PNG_SCHEME_KEY, scheme.value)
+            image.save(file_path, img_format, pnginfo=pnginfo)
+        else:
+            image.save(file_path, img_format)
 
 
 def save_glyph_images(

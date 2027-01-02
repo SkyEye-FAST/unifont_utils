@@ -18,7 +18,7 @@ glyph = load_glyph_image("5B57", "5B57.png", color_scheme="transparent_and_white
 
 - 图片格式默认由文件扩展名决定，也可以通过`img_format`参数指定Pillow支持的格式名。
 - BMP图片没有透明通道，透明背景的配色方案保存为BMP时，会改用不透明的对应方案：`transparent_and_black`改为`black_and_white`，`transparent_and_white`改为`inverted_black_and_white`。
-- 读取时省略`color_scheme`会自动检测配色方案。图片尺寸不是8x16或16x16时会抛出`ValueError`。
+- 读取时省略`color_scheme`会优先使用`save_glyph_image`写入PNG的配色元数据，否则自动检测配色方案。图片尺寸不是8x16或16x16时会抛出`ValueError`。
 
 ## 批量导出
 

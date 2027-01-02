@@ -24,10 +24,12 @@ Colors are RGBA tuples: white is `(255, 255, 255, 255)`, black `(0, 0, 0, 255)` 
 
 ## Detection
 
-When an image is read without a color scheme, the scheme is detected:
+When an image is read without a color scheme, PNG color-scheme metadata written by `save_glyph_image` is used if present; otherwise the scheme is detected:
 
 - if the image has transparent pixels, transparency is the background;
 - otherwise the top-right pixel is the background.
+
+An explicit `color_scheme` always overrides metadata.
 
 Colors other than these three, or black, white and transparency together, raise a `ValueError`. Single-color images always read as blank glyphs.
 

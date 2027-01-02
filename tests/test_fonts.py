@@ -212,6 +212,18 @@ def test_opentype_rejects_too_many_glyphs(tmp_path):
         save_opentype(glyphs, tmp_path / "font.otf", font_format="otf")
 
 
+@pytest.mark.parametrize("font_format", ["ttf", "otf"])
+def test_opentype_supports_unicode_family_names(glyphs, tmp_path, font_format):
+    path = tmp_path / f"cjk.{font_format}"
+    save_opentype(glyphs, path, family="我的字库", font_format=font_format)
+    with TTFont(path) as font:
+        assert font["name"].getDebugName(1) == "我的字库"
+        assert font["name"].getDebugName(4) == "我的字库 Regular"
+        assert font.getBestCmap() == {int(code, 16): f"uni{code}" for code in glyphs.code_points}
+        assert font["hmtx"].metrics["uni0041"] == (512, 0)
+        assert font["hmtx"].metrics["uni01F600"][0] == 1024
+
+
 def test_image_exports_keep_code_point_positions(tmp_path):
     glyphs = GlyphSet([("0001", "80" + "00" * 15), ("010002", "0001" + "0000" * 15)])
     save_glyph_images(glyphs, tmp_path / "glyphs", "PNG")

@@ -34,6 +34,16 @@ def test_glyph_exposes_bitmap_as_hex_and_pixels():
     with pytest.raises(ValueError):
         glyph.data = [0] * 8
 
+    assert Glyph.from_data("0041", (0 for _ in range(128))).width == 8
+    assert Glyph.from_data("4E00", (0 for _ in range(256))).width == 16
+    glyph.hex_str = "F" * 32
+    for bad_len in (125, 126, 127, 253, 254, 255):
+        with pytest.raises(ValueError, match="128 or 256"):
+            Glyph.from_data("0041", (0 for _ in range(bad_len)))
+        with pytest.raises(ValueError, match="128 or 256"):
+            glyph.data = (0 for _ in range(bad_len))
+        assert glyph.hex_str == "F" * 32
+
 
 def test_glyph_records_and_equality():
     glyph = Glyph.parse("01f600:" + "f" * 64 + "\n")
@@ -104,7 +114,7 @@ def test_color_scheme_detects_and_decodes_pixels():
         scheme.to_data([WHITE])
 
 
-def test_pattern_from_image(tmp_path):
+def test_pattern_from_image(tmp_path, monkeypatch):
     image = Image.new("RGBA", (3, 3), TRANSPARENT)
     image.putpixel((0, 0), BLACK)
     image.putpixel((1, 0), WHITE)
@@ -112,3 +122,19 @@ def test_pattern_from_image(tmp_path):
     assert ReplacePattern.from_image(tmp_path / "pattern.png").data == [1, 0] + [-1] * 7
     with pytest.raises(ValueError):
         SearchPattern.from_image(tmp_path / "pattern.png")
+
+    class OversizedImage:
+        size = (1024, 1024)
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def convert(self, mode):
+            raise AssertionError("convert should not be called for invalid size")
+
+    monkeypatch.setattr(Image, "open", lambda path: OversizedImage())
+    with pytest.raises(ValueError, match="between 3 and 16"):
+        ReplacePattern.from_image(tmp_path / "pattern.png")

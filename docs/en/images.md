@@ -18,7 +18,7 @@ glyph = load_glyph_image("5B57", "5B57.png", color_scheme="transparent_and_white
 
 - The image format follows the file extension by default; `img_format` selects any format Pillow supports.
 - BMP images have no transparency, so transparent schemes are saved with their opaque counterparts: `transparent_and_black` as `black_and_white` and `transparent_and_white` as `inverted_black_and_white`.
-- Without `color_scheme`, reading detects the scheme. Images that are not 8x16 or 16x16 raise a `ValueError`.
+- Without `color_scheme`, reading uses PNG metadata written by `save_glyph_image` if present, otherwise detects the scheme. Images that are not 8x16 or 16x16 raise a `ValueError`.
 
 ## Exporting many glyphs
 
