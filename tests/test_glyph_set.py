@@ -120,3 +120,97 @@ def test_range_queries_and_read_only_mapping():
     assert "0041" in view
     with pytest.raises(TypeError):
         view["0042"] = Glyph("0042", "0" * 32)
+
+
+def test_atomic_write_exclusive_fallback_cleanup(tmp_path, monkeypatch):
+    def no_link(src, dst):
+        raise OSError("hard links unsupported")
+
+    monkeypatch.setattr(os, "link", no_link)
+
+    # Normal fallback succeeds and leaves no temp file.
+    ok_target = tmp_path / "ok.hex"
+    with atomic_write(ok_target, overwrite=False) as file:
+        file.write("complete\n")
+    assert ok_target.read_text(encoding="utf-8") == "complete\n"
+    assert list(tmp_path.glob("*.tmp")) == []
+
+    real_open = type(ok_target).open
+
+    # Simulate target appearing between pre-check and fallback open("xb").
+    race_target = tmp_path / "race.hex"
+    with pytest.raises(FileExistsError), atomic_write(race_target, overwrite=False) as file:
+        file.write("ours\n")
+        race_target.write_text("theirs\n", encoding="utf-8")
+    assert race_target.read_text(encoding="utf-8") == "theirs\n"
+    assert list(tmp_path.glob("*.tmp")) == []
+
+    # Simulate partial write failure after open("xb") created the target.
+    partial_target = tmp_path / "partial.hex"
+
+    class FailingWriter:
+        def __init__(self, inner):
+            self._inner = inner
+
+        def write(self, data):
+            self._inner.write(data[:3])
+            raise OSError("write failed")
+
+        def flush(self):
+            self._inner.flush()
+
+        def close(self):
+            self._inner.close()
+
+    def failing_open(self, mode="r", *args, **kwargs):
+        if self == partial_target and mode == "xb":
+            return FailingWriter(real_open(self, mode, *args, **kwargs))
+        return real_open(self, mode, *args, **kwargs)
+
+    monkeypatch.setattr(type(partial_target), "open", failing_open)
+    with (
+        pytest.raises(OSError, match="write failed"),
+        atomic_write(partial_target, overwrite=False) as file,
+    ):
+        file.write("abcdef\n")
+    assert not partial_target.exists()
+    assert list(tmp_path.glob("*.tmp")) == []
+
+
+def test_atomic_write_fallback_permission_error_preserves_existing(tmp_path, monkeypatch):
+    def no_link(src, dst):
+        raise OSError("hard links unsupported")
+
+    monkeypatch.setattr(os, "link", no_link)
+    target = tmp_path / "protected.hex"
+    real_open = type(target).open
+
+    def race_then_deny(self, mode="r", *args, **kwargs):
+        if self == target and mode == "xb":
+            target.write_text("existing\n", encoding="utf-8")
+            raise PermissionError("denied")
+        return real_open(self, mode, *args, **kwargs)
+
+    monkeypatch.setattr(type(target), "open", race_then_deny)
+    with (
+        pytest.raises(PermissionError, match="denied"),
+        atomic_write(target, overwrite=False) as file,
+    ):
+        file.write("ours\n")
+    assert target.read_text(encoding="utf-8") == "existing\n"
+    assert list(tmp_path.glob("*.tmp")) == []
+
+
+@pytest.mark.parametrize(
+    ("first", "second"),
+    [
+        ("1F600", "01F600"),
+        ("0041", "000041"),
+    ],
+)
+def test_load_hex_file_rejects_equivalent_duplicate_code_points(tmp_path, first, second):
+    path = tmp_path / "dup.hex"
+    bitmap = "0" * 64 if len(first) >= 5 else "0" * 32
+    path.write_text(f"{first}:{bitmap}\n{second}:{bitmap}\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="line 2"):
+        GlyphSet.load_hex_file(path)

@@ -76,13 +76,20 @@ def atomic_write(
                 raise
             except OSError:
                 data = tmp_path.read_bytes()
+                exclusive: IO[bytes] | None = None
+                created_target = False
                 try:
-                    with real_target.open("xb") as exclusive:
-                        exclusive.write(data)
-                except FileExistsError:
-                    raise
+                    exclusive = real_target.open("xb")
+                    created_target = True
+                    exclusive.write(data)
+                    exclusive.flush()
+                    exclusive.close()
+                    exclusive = None
                 except BaseException:
-                    real_target.unlink(missing_ok=True)
+                    if exclusive is not None:
+                        exclusive.close()
+                    if created_target:
+                        real_target.unlink(missing_ok=True)
                     raise
             committed = True
     finally:

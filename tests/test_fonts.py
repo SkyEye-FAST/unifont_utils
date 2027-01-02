@@ -124,6 +124,40 @@ def test_load_and_save_bdf_file_handle_empty_unencoded_and_streaming(glyphs, tmp
     assert load_bdf_file(saved_path) == glyphs
 
 
+def test_load_bdf_file_handles_external_narrow_and_non_bmp_glyphs(tmp_path):
+    bdf_text = (
+        "STARTFONT 2.1\n"
+        "FONT -External-Test-Medium-R-Normal--16-160-75-75-C-80-ISO10646-1\n"
+        "SIZE 16 75 75\n"
+        "FONTBOUNDINGBOX 16 16 0 -2\n"
+        "STARTPROPERTIES 2\n"
+        "FONT_ASCENT 14\n"
+        "FONT_DESCENT 2\n"
+        "ENDPROPERTIES\n"
+        "CHARS 2\n"
+        "STARTCHAR u0150\n"
+        "ENCODING 336\n"
+        "SWIDTH 500 0\n"
+        "DWIDTH 8 0\n"
+        "BBX 8 16 0 -2\n"
+        "BITMAP\n"
+        "01\n" + "00\n" * 15 + "ENDCHAR\n"
+        "STARTCHAR u1F600\n"
+        "ENCODING 128512\n"
+        "SWIDTH 1000 0\n"
+        "DWIDTH 16 0\n"
+        "BBX 16 16 0 -2\n"
+        "BITMAP\n" + "8001\n" * 16 + "ENDCHAR\n"
+        "ENDFONT\n"
+    )
+    path = tmp_path / "external.bdf"
+    path.write_text(bdf_text, encoding="utf-8")
+    loaded = load_bdf_file(path)
+    assert loaded.code_points == ["0150", "01F600"]
+    assert loaded["0150"].hex_str == "01" + "00" * 15
+    assert loaded["01F600"].hex_str == "8001" * 16
+
+
 def test_bdf_rejects_unterminated_unencoded_glyph():
     text = (
         "STARTCHAR unencoded\nENCODING -1\nDWIDTH 8 0\nBBX 1 1 0 0\nBITMAP\n80\n"

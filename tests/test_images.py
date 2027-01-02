@@ -145,3 +145,14 @@ def test_invalid_image_sizes_reject_before_convert(tmp_path, monkeypatch):
         load_glyph_image("0041", tmp_path / "dummy.png")
     with pytest.raises(ValueError, match="576x544"):
         image_to_hex_page(tmp_path / "dummy.png", 0)
+
+
+def test_external_bmp_with_top_right_foreground_requires_explicit_scheme(tmp_path):
+    bmp_path = tmp_path / "0150.bmp"
+    with Image.new("RGB", (8, 16), (255, 255, 255)) as image:
+        image.putpixel((7, 0), (0, 0, 0))
+        image.save(bmp_path, "BMP")
+
+    expected = Glyph("0150", "01" + "00" * 15)
+    assert load_glyph_image("0150", bmp_path) != expected
+    assert load_glyph_image("0150", bmp_path, color_scheme="black_and_white") == expected
