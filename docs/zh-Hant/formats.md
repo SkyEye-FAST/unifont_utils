@@ -1,8 +1,8 @@
 # 字型格式
 
-`.hex` 檔案本身由 [`GlyphSet`](glyph_set.md#讀寫hex檔案) 讀寫，影像與碼位頁相關函式見[影像與碼位頁](images.md)。其餘格式轉換、檔案檢查與純文字資料表讀取皆位於 `unifont_utils.formats` 模組。
+`.hex` 檔案本身由 [`GlyphSet`](glyph_set.md#讀寫-hex-檔案) 讀寫，影像與碼位頁相關函式見[影像與碼位頁](images.md)。其餘格式轉換、檔案檢查與純文字資料表讀取皆位於 `unifont_utils.formats` 模組。
 
-## `.hex`檔案檢查
+## `.hex` 檔案檢查
 
 `check_hex_file` 用來檢查整份 `.hex` 檔案並回傳所有問題的串列，檔案無誤時回傳空串列。它會回報格式錯誤的行、重複的碼位（含首次出現的行號），以及未按碼位遞增排列的行：
 

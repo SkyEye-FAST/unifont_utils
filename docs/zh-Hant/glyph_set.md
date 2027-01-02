@@ -16,7 +16,7 @@ glyphs = GlyphSet([Glyph("0041", "0" * 32), ("4E00", "0" * 64)])
 !!! note
     若傳入的資料中同一個碼位重複出現，`GlyphSet` 會拋出 `ValueError` 例外。像 `"41"` 與 `0x41` 這類寫法不同但指向同一碼位的鍵，同樣視為重複。
 
-## 讀寫`.hex`檔案
+## 讀寫 `.hex` 檔案
 
 可使用 `load_hex_file` 方法從 `.hex` 檔案載入字形集，修改後再用 `save_hex_file` 儲存為 `.hex` 檔案：
 
@@ -30,7 +30,7 @@ glyphs.save_hex_file("output.hex")
 - `save_hex_file` 會按碼位遞增順序儲存所有字形，採用 UTF-8 編碼與 `\n` 換行符號，並透過原子寫入寫回磁碟。
 
 !!! tip
-    如果只想檢查檔案而不載入記憶體，可使用 [`check_hex_file`](formats.md#hex檔案檢查) 函式。它會一次列出檔案中的所有問題，不會在遇到第一處錯誤時就停下來。
+    如果只想檢查檔案而不載入記憶體，可使用 [`check_hex_file`](formats.md#hex-檔案檢查) 函式。它會一次列出檔案中的所有問題，不會在遇到第一處錯誤時就停下來。
 
 ## 查詢與走訪字形
 

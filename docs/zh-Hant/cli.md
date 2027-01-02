@@ -63,7 +63,7 @@ unifont-utils hex query -p unifont.hex -c 5B57 --pure
 
 ### 檢查與批次處理
 
-下列子命令對應 Python API 中的 [`check_hex_file`](formats.md#hex檔案檢查) 與[批次處理](operations.md)：
+下列子命令對應 Python API 中的 [`check_hex_file`](formats.md#hex-檔案檢查) 與[批次處理](operations.md)：
 
 | 子命令 | 說明 |
 | --- | --- |
