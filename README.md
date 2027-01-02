@@ -5,15 +5,18 @@
 [![CI](https://github.com/SkyEye-FAST/unifont_utils/actions/workflows/ci.yml/badge.svg)](https://github.com/SkyEye-FAST/unifont_utils/actions/workflows/ci.yml)
 ![PyPI - Version](https://img.shields.io/pypi/v/unifont_utils) ![GitHub Release](https://img.shields.io/github/v/release/SkyEye-FAST/unifont_utils)
 
-- **[English](README.md) | [中文](README_zh.md)**
+- **[English](README.md) | [简体中文](README_zh-Hans.md) | [繁體中文](README_zh-Hant.md)**
 
-This project provides a set of tools for working with the GNU Unifont.
+This project provides a Python library and CLI for working with GNU Unifont.
 
-**See the documentation at [Read the Docs](https://unifont-utils.readthedocs.io/latest/en/) for more information.**
+> [!NOTE]
+> This is the Python library. For JavaScript and TypeScript, use [unifont-utils-js](https://github.com/SkyEye-FAST/unifont-utils-js).
+
+**See the documentation on [Read the Docs](https://unifont-utils.readthedocs.io/latest/en/) for the full guide.**
 
 ## Installation
 
-Install the package from PyPI using the following command:
+Install the package from PyPI with `pip`:
 
 ``` shell
 pip install unifont-utils
@@ -21,7 +24,7 @@ pip install unifont-utils
 
 ## Quick start
 
-Load a GNU Unifont `.hex` file, edit a glyph and save the file:
+Load a GNU Unifont `.hex` file, inspect or edit a glyph, and save the result:
 
 ```python
 from unifont_utils import Glyph, GlyphSet, print_glyph
@@ -35,16 +38,16 @@ glyphs.set_glyph(Glyph("E000", "00" * 16))
 glyphs.save_hex_file("edited.hex")
 ```
 
-The package is organized in layers:
+The package is split into focused modules:
 
 | Module | Contents |
 | --- | --- |
-| `unifont_utils` | Core model: `Glyph`, `GlyphSet`, `ColorScheme`, patterns, `print_glyph`, `print_diff` |
-| `unifont_utils.operations` | Merging, range and Hangul selection, statistics, diffs, rotation, combining circles |
-| `unifont_utils.generators` | Code point boxes, Braille and Kinya glyphs, matching the GNU Unifont programs |
-| `unifont_utils.formats` | Glyph and page images, BDF, GNU hexdraw text, TrueType/CFF OpenType, `.hex` checks |
-| `unifont_utils.downloader` | Downloading official Unifont releases |
-| `unifont_utils.cli` | The `unifont-utils` command |
+| `unifont_utils` | Core types and terminal display: `Glyph`, `GlyphSet`, `ColorScheme`, patterns, `print_glyph`, `print_diff` |
+| `unifont_utils.operations` | Merging, range and Hangul selection, statistics, set diffs, rotation, combining circles |
+| `unifont_utils.generators` | Code point boxes, Braille, and Kinya glyphs matching the official GNU Unifont generators |
+| `unifont_utils.formats` | Glyph and `unihex2bmp` page images, BDF, GNU hexdraw text, TrueType/CFF OpenType, `.hex` checks |
+| `unifont_utils.downloader` | Downloading official Unifont `.hex` releases |
+| `unifont_utils.cli` | The `unifont-utils` CLI |
 
 ```python
 from unifont_utils.formats import save_opentype, save_page_image
@@ -55,13 +58,13 @@ save_page_image(glyphs, "4E", "page.png")
 save_opentype(latin, "latin.otf", font_format="otf")
 ```
 
-Interactive terminal editing lives in the independent **UniPie** (`unipie`) project.
+Interactive terminal glyph editing lives in the separate **[UniPie](https://github.com/SkyEye-FAST/unipie)** (`unipie`) project.
 
 ## Command line
 
 ```shell
 unifont-utils --help
-unifont-utils download  # The latest official release
+unifont-utils download  # Latest official release
 unifont-utils hex query --path unifont.hex --code_point 0041 --pure
 unifont-utils hex merge base.hex overrides.hex --output merged.hex
 unifont-utils hex subset --path merged.hex --start 0020 --end 007E --output latin.hex
@@ -70,7 +73,7 @@ unifont-utils convert font export --path latin.hex --format otf --output latin.o
 unifont-utils generate filler --range E000 E0FF --output filler.hex
 ```
 
-The `hex` group queries, edits, checks and processes `.hex` files. The `convert` group handles images, unihex2bmp pages, BDF, hexdraw text and OpenType fonts. The `generate` group creates glyphs by algorithm.
+`hex` queries, edits, validates, and batch-processes `.hex` files. `convert` handles single-glyph and `unihex2bmp` page images, BDF, hexdraw text, and OpenType fonts. `generate` builds algorithmic placeholder, Braille, and Kinya glyphs.
 
 ## Development
 
@@ -83,7 +86,7 @@ uv run --locked ruff check .
 uv run --locked ruff format --check .
 ```
 
-The documentation lives in `docs/`, with Chinese pages in `docs/zh` and English pages in `docs/en`. Preview both languages with:
+Documentation sources live in `docs/`: Simplified Chinese in `docs/zh-Hans`, Traditional Chinese in `docs/zh-Hant`, and English in `docs/en`. To preview all three editions locally:
 
 ```shell
 uv sync --locked --group docs
@@ -114,6 +117,6 @@ The project is released under the [GPL v3 License](LICENSE).
 
 ## Feedback
 
-Please feel free to raise issues for any problems encountered or feature suggestions.
+Feel free to open an issue for bug reports or feature suggestions.
 
 Pull requests are welcome.

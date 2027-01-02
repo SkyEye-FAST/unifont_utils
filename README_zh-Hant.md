@@ -5,23 +5,26 @@
 [![CI](https://github.com/SkyEye-FAST/unifont_utils/actions/workflows/ci.yml/badge.svg)](https://github.com/SkyEye-FAST/unifont_utils/actions/workflows/ci.yml)
 ![PyPI - Version](https://img.shields.io/pypi/v/unifont_utils) ![GitHub Release](https://img.shields.io/github/v/release/SkyEye-FAST/unifont_utils)
 
-- **[English](README.md) | [中文](README_zh.md)**
+- **[English](README.md) | [简体中文](README_zh-Hans.md) | [繁體中文](README_zh-Hant.md)**
 
-此项目提供一系列用于处理GNU Unifont字体的工具。
+本專案提供處理 GNU Unifont 字型的 Python 函式庫與命令列工具。
 
-**更多信息请见[Read the Docs上的文档](https://unifont-utils.readthedocs.io/latest/)。**
+> [!NOTE]
+> 這是 Python 函式庫。JavaScript 和 TypeScript 請使用 [unifont-utils-js](https://github.com/SkyEye-FAST/unifont-utils-js)。
 
-## 安装
+**完整教學與說明請見 [Read the Docs 上的說明文件](https://unifont-utils.readthedocs.io/latest/zh-Hant/)。**
 
-请使用下面的命令从PyPI安装Unifont Utils：
+## 安裝
+
+請執行下列指令從 PyPI 安裝 Unifont Utils：
 
 ``` shell
 pip install unifont-utils
 ```
 
-## 快速开始
+## 快速上手
 
-读取GNU Unifont的`.hex`文件，编辑字形后保存：
+讀取 GNU Unifont 的 `.hex` 檔案，檢視或修改字形後儲存：
 
 ```python
 from unifont_utils import Glyph, GlyphSet, print_glyph
@@ -35,16 +38,16 @@ glyphs.set_glyph(Glyph("E000", "00" * 16))
 glyphs.save_hex_file("edited.hex")
 ```
 
-本包按层次组织：
+本套件依功能劃分為以下模組：
 
-| 模块 | 内容 |
+| 模組 | 內容 |
 | --- | --- |
-| `unifont_utils` | 核心模型：`Glyph`、`GlyphSet`、`ColorScheme`、图案、`print_glyph`、`print_diff` |
-| `unifont_utils.operations` | 合并、范围与谚文提取、统计、差异比较、旋转、组合字符圆圈 |
-| `unifont_utils.generators` | 与GNU Unifont程序一致的码位方框、盲文与Kinya字形 |
-| `unifont_utils.formats` | 字形与码位页图像、BDF、GNU hexdraw文本、TrueType/CFF OpenType、`.hex`检查 |
-| `unifont_utils.downloader` | 下载Unifont官方版本 |
-| `unifont_utils.cli` | `unifont-utils`命令 |
+| `unifont_utils` | 核心類別與終端機顯示：`Glyph`、`GlyphSet`、`ColorScheme`、圖案類別、`print_glyph`、`print_diff` |
+| `unifont_utils.operations` | 合併、範圍與韓文音節擷取、統計、差異比對、旋轉、組合字元虛線圓圈 |
+| `unifont_utils.generators` | 與 GNU Unifont 官方程式輸出一致的碼位方框、點字與 Kinya 字形產生 |
+| `unifont_utils.formats` | 單一字形與 `unihex2bmp` 碼位頁影像、BDF、GNU hexdraw 純文字、TrueType/CFF OpenType、`.hex` 檢查 |
+| `unifont_utils.downloader` | 下載 Unifont 官方釋出的 `.hex` 檔案 |
+| `unifont_utils.cli` | 命令列工具 `unifont-utils` |
 
 ```python
 from unifont_utils.formats import save_opentype, save_page_image
@@ -55,13 +58,13 @@ save_page_image(glyphs, "4E", "page.png")
 save_opentype(latin, "latin.otf", font_format="otf")
 ```
 
-交互式终端编辑由独立的**UniPie**（`unipie`）项目提供。
+互動式終端機字形編輯器已拆分為獨立的 **[UniPie](https://github.com/SkyEye-FAST/unipie)**（`unipie`）專案。
 
-## 命令行
+## 命令列
 
 ```shell
 unifont-utils --help
-unifont-utils download  # 官网最新版本
+unifont-utils download  # 下載官方最新釋出版
 unifont-utils hex query --path unifont.hex --code_point 0041 --pure
 unifont-utils hex merge base.hex overrides.hex --output merged.hex
 unifont-utils hex subset --path merged.hex --start 0020 --end 007E --output latin.hex
@@ -70,11 +73,11 @@ unifont-utils convert font export --path latin.hex --format otf --output latin.o
 unifont-utils generate filler --range E000 E0FF --output filler.hex
 ```
 
-`hex`命令组用于查询、编辑、检查和批量处理`.hex`文件；`convert`命令组处理图像、unihex2bmp码位页、BDF、hexdraw文本与OpenType字体；`generate`命令组按算法生成字形。
+`hex` 指令群組用來查詢、新增、修改、刪除、檢查與批次處理 `.hex` 檔案。`convert` 指令群組負責單一字形影像、`unihex2bmp` 碼位頁、BDF、hexdraw 純文字與 OpenType 字型轉換。`generate` 指令群組依演算法產生碼位方框、點字與 Kinya 字形。
 
-## 开发
+## 開發
 
-项目使用[uv](https://docs.astral.sh/uv/)管理锁定环境，并使用Ruff检查与格式化代码：
+本專案使用 [uv](https://docs.astral.sh/uv/) 管理鎖定環境，並使用 Ruff 檢查與格式化程式碼：
 
 ```shell
 uv sync --locked
@@ -83,16 +86,16 @@ uv run --locked ruff check .
 uv run --locked ruff format --check .
 ```
 
-文档位于`docs`目录，中文和英文页面分别在`docs/zh`与`docs/en`中。在本地预览两种语言的文档：
+說明文件原始檔位於 `docs` 目錄，簡體中文、繁體中文與英文頁面分別位於 `docs/zh-Hans`、`docs/zh-Hant` 與 `docs/en`。在本機預覽三種語言的文件：
 
 ```shell
 uv sync --locked --group docs
 uv run --locked mkdocs serve
 ```
 
-## 协议
+## 授權條款
 
-本项目在[GPL v3协议](LICENSE)下发布。
+本專案採用 [GPL v3 授權條款](LICENSE) 釋出。
 
 ``` text
     Unifont Utils
@@ -112,8 +115,8 @@ uv run --locked mkdocs serve
     along with this program.  If not, see <https://www.gnu.org/licenses/>.
 ```
 
-## 反馈
+## 回饋與建議
 
-遇到的问题和功能建议等可以提出议题（Issue）。
+若遇到任何問題或有功能建議，歡迎建立議題（Issue）。
 
-欢迎创建拉取请求（Pull request）。
+也歡迎提交拉取請求（Pull Request）。
