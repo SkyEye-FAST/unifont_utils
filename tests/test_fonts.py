@@ -34,7 +34,7 @@ def test_bdf_round_trip(glyphs):
     assert "ENCODING 128512\n" in text
     parsed = BdfFontFile(BytesIO(text.encode("ascii")))
     assert parsed.glyph[65][0] == (8, 0)
-    assert sum(pixel != 0 for pixel in parsed.glyph[65][3].getdata()) == 1
+    assert sum(pixel != 0 for pixel in parsed.glyph[65][3].convert("L").tobytes()) == 1
 
 
 def test_bdf_places_bounding_boxes_in_the_cell():

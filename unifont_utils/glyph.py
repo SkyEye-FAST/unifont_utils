@@ -4,6 +4,7 @@
 
 import unicodedata
 from collections.abc import Iterable
+from typing import Self
 
 from unifont_utils.base import CodePoint, format_code_point, normalize_code_point, normalize_hex
 from unifont_utils.converter import Converter
@@ -24,17 +25,17 @@ class Glyph:
         self.hex_str = hex_str
 
     @classmethod
-    def init_from_hex(cls, code_point: CodePoint, hex_str: str) -> "Glyph":
+    def init_from_hex(cls, code_point: CodePoint, hex_str: str) -> Self:
         """Create a glyph from a code point and a ``.hex`` bitmap."""
         return cls(code_point, hex_str)
 
     @classmethod
-    def from_data(cls, code_point: CodePoint, data: Iterable[int]) -> "Glyph":
+    def from_data(cls, code_point: CodePoint, data: Iterable[int]) -> Self:
         """Create a glyph from 128 (8x16) or 256 (16x16) row-major pixels."""
         return cls(code_point, Converter.to_hex(data))
 
     @classmethod
-    def parse(cls, record: str) -> "Glyph":
+    def parse(cls, record: str) -> Self:
         """Create a glyph from a ``.hex`` file record such as ``0041:0000...``."""
         code_point, _, hex_str = record.strip().partition(":")
         return cls(code_point, hex_str)
@@ -98,7 +99,7 @@ class Glyph:
         """Code point label such as ``U+0041``."""
         return format_code_point(self._code_point)
 
-    def copy(self) -> "Glyph":
+    def copy(self) -> Self:
         """Return an independent copy of the glyph."""
         return Glyph(self._code_point, self._hex_str)
 

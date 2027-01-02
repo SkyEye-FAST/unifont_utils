@@ -1,6 +1,6 @@
 # Installation
 
-Unifont Utils supports Python 3.10 and later.
+Unifont Utils supports Python 3.11 and later.
 
 ## From PyPI
 

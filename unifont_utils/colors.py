@@ -3,7 +3,8 @@
 """Two-color schemes used to render glyph pixels as images and decode them back."""
 
 from collections.abc import Iterable
-from enum import Enum
+from enum import StrEnum
+from typing import Self
 
 RGBA = tuple[int, int, int, int]
 
@@ -12,7 +13,7 @@ BLACK: RGBA = (0, 0, 0, 255)
 TRANSPARENT: RGBA = (0, 0, 0, 0)
 
 
-class ColorScheme(str, Enum):
+class ColorScheme(StrEnum):
     """Background (pixel ``0``) and foreground (pixel ``1``) colors of a glyph image."""
 
     BLACK_AND_WHITE = "black_and_white"
@@ -31,7 +32,7 @@ class ColorScheme(str, Enum):
         return _COLORS[self][1]
 
     @classmethod
-    def detect(cls, pixels: Iterable[RGBA], background: RGBA) -> "ColorScheme":
+    def detect(cls, pixels: Iterable[RGBA], background: RGBA) -> Self:
         """Detect the scheme of an image, assuming ``background`` is a background pixel.
 
         Transparency always marks the background. Images with a single color decode to

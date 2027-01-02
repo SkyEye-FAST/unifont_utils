@@ -2,7 +2,9 @@
 # @Copyright: Copyright (C) 2024-2026 SkyEye_FAST
 """Search and replacement patterns for glyph bitmaps."""
 
+import struct
 from dataclasses import dataclass
+from typing import Self
 
 from PIL import Image
 
@@ -34,12 +36,12 @@ class Pattern:
             raise ValueError(f"Pattern pixels must be one of {sorted(self._VALUES)}.")
 
     @classmethod
-    def from_image(cls, path: FilePath) -> "Pattern":
+    def from_image(cls, path: FilePath) -> Self:
         """Read black (``1``), white (``0``) and transparent (``-1``) pixels from an image."""
         values = {BLACK: 1, WHITE: 0, TRANSPARENT: -1}
         with Image.open(path) as source, source.convert("RGBA") as image:
             try:
-                data = [values[pixel] for pixel in image.getdata()]
+                data = [values[pixel] for pixel in struct.iter_unpack("4B", image.tobytes())]
             except KeyError as exc:
                 raise ValueError(f"Invalid pattern pixel: {exc.args[0]}.") from exc
             return cls(data, image.width, image.height)

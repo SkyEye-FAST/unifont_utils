@@ -8,6 +8,7 @@ and column hold labels, and the code point ``page * 256 + offset`` is drawn in c
 of its cell.
 """
 
+import struct
 from pathlib import Path
 
 from PIL import Image
@@ -134,9 +135,8 @@ def hex_page_to_image(
     if scheme is ColorScheme.BLACK_AND_WHITE:
         return mask
     with mask:
-        image = Image.new("RGBA", mask.size)
-        image.putdata(scheme.to_rgba(value == 0 for value in mask.getdata()))
-        return image
+        fg, bg = scheme.foreground, scheme.background
+        return Image.merge("RGBA", [mask.point([fg[i]] + [bg[i]] * 255) for i in range(4)])
 
 
 def save_page_image(
@@ -175,7 +175,7 @@ def image_to_hex_page(
     with Image.open(img_path) as source, source.convert("RGBA") as image:
         if image.size != (WIDTH, HEIGHT):
             raise ValueError(f"Page images must be {WIDTH}x{HEIGHT} pixels.")
-        pixels = list(image.getdata())
+        pixels = list(struct.iter_unpack("4B", image.tobytes()))
     scheme = ColorScheme.detect(pixels, pixels[WIDTH - 1]) if color_scheme is None else color_scheme
     bits = ColorScheme(scheme).to_data(pixels)
 

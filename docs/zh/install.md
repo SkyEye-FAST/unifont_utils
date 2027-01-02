@@ -1,6 +1,6 @@
 # 安装
 
-Unifont Utils支持Python 3.10及以上版本。
+Unifont Utils支持Python 3.11及以上版本。
 
 ## 从PyPI安装
 

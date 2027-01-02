@@ -2,6 +2,7 @@
 # @Copyright: Copyright (C) 2024-2026 SkyEye_FAST
 """Glyph images: one image per glyph, or a whole Unicode plane in one image."""
 
+import struct
 from pathlib import Path
 
 from PIL import Image
@@ -37,7 +38,7 @@ def load_glyph_image(
     with Image.open(file_path) as source, source.convert("RGBA") as image:
         if image.size not in {(8, 16), (16, 16)}:
             raise ValueError("Glyph images must be 8x16 or 16x16 pixels.")
-        pixels = list(image.getdata())
+        pixels = list(struct.iter_unpack("4B", image.tobytes()))
         background = pixels[image.width - 1]
     scheme = ColorScheme.detect(pixels, background) if color_scheme is None else color_scheme
     return Glyph.from_data(code_point, ColorScheme(scheme).to_data(pixels))

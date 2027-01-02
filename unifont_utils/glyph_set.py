@@ -4,6 +4,7 @@
 
 from collections.abc import Iterable, Iterator
 from pathlib import Path
+from typing import Self
 
 from unifont_utils.base import CodePoint, FilePath, format_code_point, normalize_code_point
 from unifont_utils.glyph import Glyph
@@ -113,12 +114,12 @@ class GlyphSet:
         del self._glyphs[glyph.code_point]
         return glyph
 
-    def copy(self) -> "GlyphSet":
+    def copy(self) -> Self:
         """Return a set of independent glyph copies."""
         return GlyphSet(glyph.copy() for glyph in self)
 
     @classmethod
-    def load_hex_file(cls, file_path: FilePath) -> "GlyphSet":
+    def load_hex_file(cls, file_path: FilePath) -> Self:
         """Load a UTF-8 ``.hex`` file of ``codepoint:bitmap`` records; blank lines are ignored.
 
         Raises:
