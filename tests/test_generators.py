@@ -17,8 +17,10 @@ def test_code_point_boxes():
     )
     glyphs = fill_ranges([("FFFF", "010000"), ("010000", "010001")])
     assert glyphs.code_points == ["FFFF", "010000", "010001"]
+    merged = fill_ranges([("0045", "0046"), ("0041", "0043"), ("0042", "0044")])
+    assert merged.code_points == ["0041", "0042", "0043", "0044", "0045", "0046"]
     with pytest.raises(ValueError, match="exceeds end"):
-        fill_ranges([("010001", "FFFF")])
+        fill_ranges([("0041", "0042"), ("010001", "FFFF")])
 
 
 def test_braille():

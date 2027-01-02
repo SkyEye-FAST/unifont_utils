@@ -94,10 +94,9 @@ def save_plane_image(glyphs: GlyphSet, file_path: FilePath, plane: int = 0) -> N
     if isinstance(plane, bool) or not isinstance(plane, int) or not 0 <= plane <= 16:
         raise ValueError("The plane must be between 0 and 16.")
     buf = bytearray(b"\xff" * (4096 * 512))
-    for glyph in glyphs._glyphs.values():
+    plane_start = plane << 16
+    for glyph in glyphs.iter_range(plane_start, plane_start | 0xFFFF):
         code = int(glyph.code_point, 16)
-        if code >> 16 != plane:
-            continue
         raw = bytes.fromhex(glyph.hex_str).translate(_INVERT)
         row_bytes = glyph.width // 8
         row_base = (code >> 8 & 0xFF) * 16

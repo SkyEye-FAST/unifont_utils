@@ -2,7 +2,6 @@
 # @Copyright: Copyright (C) 2024-2026 SkyEye_FAST
 """Comparison, selection, statistics and bitmap transformations of glyphs."""
 
-from bisect import bisect_left, bisect_right
 from collections import Counter
 from collections.abc import Iterable, Mapping
 
@@ -35,7 +34,7 @@ def diff_glyphs(glyph_a: Glyph | str, glyph_b: Glyph | str) -> list[str]:
 
 def diff_glyph_sets(before: GlyphSet, after: GlyphSet) -> dict[str, list[str]]:
     """Return the code points added, removed and changed between two sets."""
-    b, a = before._glyphs, after._glyphs
+    b, a = before.mapping, after.mapping
     return {
         "added": sorted(a.keys() - b.keys(), key=_sort_key),
         "removed": sorted(b.keys() - a.keys(), key=_sort_key),
@@ -57,12 +56,7 @@ def merge_glyph_sets(*glyph_sets: GlyphSet) -> GlyphSet:
 
 def select_range(glyphs: GlyphSet, start: CodePoint, end: CodePoint) -> GlyphSet:
     """Copy the glyphs of an inclusive code point range."""
-    first, last = code_point_value(start), code_point_value(end)
-    if first > last:
-        raise ValueError(
-            f"Range start {format_code_point(first)} exceeds end {format_code_point(last)}."
-        )
-    return GlyphSet(glyph.copy() for glyph in glyphs if first <= int(glyph.code_point, 16) <= last)
+    return GlyphSet(glyph.copy() for glyph in glyphs.iter_range(start, end))
 
 
 def select_hangul(glyphs: GlyphSet, *, ksx: bool = False) -> GlyphSet:
@@ -81,7 +75,7 @@ def select_hangul(glyphs: GlyphSet, *, ksx: bool = False) -> GlyphSet:
 
 def page_counts(glyphs: GlyphSet) -> dict[int, int]:
     """Count glyphs in each 256-code-point page."""
-    counts = Counter(int(code, 16) >> 8 for code in glyphs._glyphs)
+    counts = Counter(int(code, 16) >> 8 for code in glyphs.mapping)
     return dict(sorted(counts.items()))
 
 
@@ -89,7 +83,6 @@ def coverage(
     glyphs: GlyphSet, blocks: Iterable[tuple[CodePoint, CodePoint, str]]
 ) -> list[dict[str, str | int]]:
     """Count glyphs in each inclusive ``(start, end, name)`` block."""
-    codes = [code_point_value(code) for code in glyphs.code_points]
     result: list[dict[str, str | int]] = []
     for start, end, name in blocks:
         first, last = code_point_value(start), code_point_value(end)
@@ -97,7 +90,7 @@ def coverage(
             raise ValueError(
                 f"Range start {format_code_point(first)} exceeds end {format_code_point(last)}."
             )
-        defined = bisect_right(codes, last) - bisect_left(codes, first)
+        defined = glyphs.count_range(first, last)
         result.append(
             {
                 "name": name,

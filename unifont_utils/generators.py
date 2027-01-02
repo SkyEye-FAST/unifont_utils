@@ -86,16 +86,25 @@ def code_point_glyph(code_point: CodePoint) -> Glyph:
 
 def fill_ranges(ranges: Iterable[tuple[CodePoint, CodePoint]]) -> GlyphSet:
     """Return code point boxes for inclusive ranges; overlapping ranges are combined."""
-    result = GlyphSet()
+    intervals: list[tuple[int, int]] = []
     for start, end in ranges:
         first, last = code_point_value(start), code_point_value(end)
         if first > last:
             raise ValueError(
                 f"Range start {format_code_point(first)} exceeds end {format_code_point(last)}."
             )
-        for code in range(first, last + 1):
-            if code not in result:
-                result.add_glyph(code_point_glyph(code))
+        intervals.append((first, last))
+    intervals.sort()
+    merged: list[tuple[int, int]] = []
+    for start, end in intervals:
+        if merged and start <= merged[-1][1] + 1:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], end))
+        else:
+            merged.append((start, end))
+    result = GlyphSet()
+    for start, end in merged:
+        for code in range(start, end + 1):
+            result.add_glyph(code_point_glyph(code))
     return result
 
 

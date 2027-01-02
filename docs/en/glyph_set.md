@@ -40,6 +40,8 @@ for glyph in glyphs:
 
 Different spellings of a code point, such as `"41"`, `"0041"`, `"000041"` and `0x41`, are the same key. Looking up a missing code point with `[]` raises a `KeyError`.
 
+`iter_range(start, end)` and `count_range(start, end)` query inclusive code point ranges with binary search over the sorted keys, and `mapping` returns a read-only mapping view of the set.
+
 ## Changing glyphs
 
 | Method | Code point exists | Code point missing |

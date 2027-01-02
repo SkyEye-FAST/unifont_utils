@@ -95,3 +95,28 @@ def test_atomic_write_preserves_target_on_error_and_respects_overwrite(tmp_path)
         file.write("updated\n")
     assert link.is_symlink()
     assert target.read_text(encoding="utf-8") == "updated\n"
+
+
+def test_range_queries_and_read_only_mapping():
+    glyphs = GlyphSet(
+        [("0041", "0" * 32), ("FFFF", "0" * 64), ("010000", "F" * 64), ("10FFFF", "0" * 64)]
+    )
+    assert [g.code_point for g in glyphs.iter_range("FFFF", "010000")] == ["FFFF", "010000"]
+    assert glyphs.count_range("FFFF", "010000") == 2
+    assert list(glyphs.iter_range("0200", "0300")) == []
+    assert glyphs.count_range("0200", "0300") == 0
+    assert glyphs.count_range("0041", "0041") == 1
+    with pytest.raises(ValueError, match="exceeds end"):
+        glyphs.iter_range("010000", "FFFF")
+    with pytest.raises(ValueError, match="exceeds end"):
+        glyphs.count_range("010000", "FFFF")
+
+    glyphs.add_glyph(("00FF", "0" * 32))
+    assert glyphs.count_range("0041", "FFFF") == 3
+    glyphs.remove_glyph("00FF")
+    assert glyphs.count_range("0041", "FFFF") == 2
+
+    view = glyphs.mapping
+    assert "0041" in view
+    with pytest.raises(TypeError):
+        view["0042"] = Glyph("0042", "0" * 32)

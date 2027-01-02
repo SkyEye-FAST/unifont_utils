@@ -36,6 +36,9 @@ def test_selection_and_statistics():
         [("0041", "0" * 32), ("00FF", "0" * 32), ("0100", "F" * 64), ("10FFFF", "F" * 64)]
     )
     assert select_range(glyphs, "00FF", "0100").code_points == ["00FF", "0100"]
+    subset = select_range(glyphs, "00FF", "00FF")
+    subset["00FF"].hex_str = "F" * 32
+    assert glyphs["00FF"].hex_str == "0" * 32
     assert page_counts(glyphs) == {0: 2, 1: 1, 0x10FF: 1}
     report = coverage(glyphs, [(0, 0xFF, "First"), (0x10FFFE, 0x10FFFF, "Last")])
     assert [(block["defined"], block["total"]) for block in report] == [(2, 256), (1, 2)]

@@ -2,12 +2,20 @@
 # @Copyright: Copyright (C) 2024-2026 SkyEye_FAST
 """Collections of glyphs and the GNU Unifont ``.hex`` file format."""
 
-from collections.abc import Iterable, Iterator
+from bisect import bisect_left, bisect_right
+from collections.abc import Iterable, Iterator, Mapping
 from pathlib import Path
+from types import MappingProxyType
 from typing import Self
 
 from unifont_utils._io import atomic_write
-from unifont_utils.base import CodePoint, FilePath, format_code_point, normalize_code_point
+from unifont_utils.base import (
+    CodePoint,
+    FilePath,
+    code_point_value,
+    format_code_point,
+    normalize_code_point,
+)
 from unifont_utils.glyph import Glyph
 
 GlyphLike = Glyph | tuple[CodePoint, str]
@@ -79,6 +87,42 @@ class GlyphSet:
     def code_points(self) -> list[str]:
         """Normalized code points in numeric order."""
         return list(self._ordered_keys())
+
+    @property
+    def mapping(self) -> Mapping[str, Glyph]:
+        """Read-only view of glyphs keyed by normalized code point."""
+        return MappingProxyType(self._glyphs)
+
+    def _range_bounds(self, start: CodePoint, end: CodePoint) -> tuple[list[str], int, int]:
+        first, last = code_point_value(start), code_point_value(end)
+        if first > last:
+            raise ValueError(
+                f"Range start {format_code_point(first)} exceeds end {format_code_point(last)}."
+            )
+        keys = self._ordered_keys()
+        first_key = normalize_code_point(first)
+        last_key = normalize_code_point(last)
+        lo = bisect_left(keys, _sort_key(first_key), key=_sort_key)
+        hi = bisect_right(keys, _sort_key(last_key), key=_sort_key)
+        return keys, lo, hi
+
+    def iter_range(self, start: CodePoint, end: CodePoint) -> Iterator[Glyph]:
+        """Iterate over glyphs in an inclusive code point range in numeric order.
+
+        Raises:
+            ValueError: If ``start`` or ``end`` is invalid or ``start > end``.
+        """
+        keys, lo, hi = self._range_bounds(start, end)
+        return (self._glyphs[code] for code in keys[lo:hi])
+
+    def count_range(self, start: CodePoint, end: CodePoint) -> int:
+        """Count glyphs in an inclusive code point range.
+
+        Raises:
+            ValueError: If ``start`` or ``end`` is invalid or ``start > end``.
+        """
+        _, lo, hi = self._range_bounds(start, end)
+        return hi - lo
 
     def get(self, code_point: CodePoint, default: Glyph | None = None) -> Glyph | None:
         """Return the glyph of a code point, or ``default`` when it is missing."""
