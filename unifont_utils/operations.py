@@ -14,7 +14,7 @@ from unifont_utils.base import (
     normalize_code_point,
 )
 from unifont_utils.glyph import Glyph
-from unifont_utils.glyph_set import GlyphSet
+from unifont_utils.glyph_set import GlyphSet, _sort_key
 
 
 def diff_glyphs(glyph_a: Glyph | str, glyph_b: Glyph | str) -> list[str]:
@@ -35,12 +35,14 @@ def diff_glyphs(glyph_a: Glyph | str, glyph_b: Glyph | str) -> list[str]:
 
 def diff_glyph_sets(before: GlyphSet, after: GlyphSet) -> dict[str, list[str]]:
     """Return the code points added, removed and changed between two sets."""
+    b, a = before._glyphs, after._glyphs
     return {
-        "added": [code for code in after.code_points if code not in before],
-        "removed": [code for code in before.code_points if code not in after],
-        "changed": [
-            glyph.code_point for glyph in before if after.get(glyph.code_point, glyph) != glyph
-        ],
+        "added": sorted(a.keys() - b.keys(), key=_sort_key),
+        "removed": sorted(b.keys() - a.keys(), key=_sort_key),
+        "changed": sorted(
+            (code for code in b.keys() & a.keys() if b[code].hex_str != a[code].hex_str),
+            key=_sort_key,
+        ),
     }
 
 
@@ -60,9 +62,7 @@ def select_range(glyphs: GlyphSet, start: CodePoint, end: CodePoint) -> GlyphSet
         raise ValueError(
             f"Range start {format_code_point(first)} exceeds end {format_code_point(last)}."
         )
-    return GlyphSet(
-        glyph.copy() for glyph in glyphs if first <= code_point_value(glyph.code_point) <= last
-    )
+    return GlyphSet(glyph.copy() for glyph in glyphs if first <= int(glyph.code_point, 16) <= last)
 
 
 def select_hangul(glyphs: GlyphSet, *, ksx: bool = False) -> GlyphSet:
@@ -81,7 +81,8 @@ def select_hangul(glyphs: GlyphSet, *, ksx: bool = False) -> GlyphSet:
 
 def page_counts(glyphs: GlyphSet) -> dict[int, int]:
     """Count glyphs in each 256-code-point page."""
-    return dict(Counter(code_point_value(code) >> 8 for code in glyphs.code_points))
+    counts = Counter(int(code, 16) >> 8 for code in glyphs._glyphs)
+    return dict(sorted(counts.items()))
 
 
 def coverage(
@@ -118,8 +119,13 @@ def rotate_glyph(glyph: Glyph, quarter_turns: int = 1) -> Glyph:
         for y in range(16)
         for pixel in padding + source[y * glyph.width : (y + 1) * glyph.width] + padding
     ]
-    for _ in range(quarter_turns % 4):
+    turns = quarter_turns % 4
+    if turns == 1:
         data = [data[(15 - x) * 16 + y] for y in range(16) for x in range(16)]
+    elif turns == 2:
+        data = data[::-1]
+    elif turns == 3:
+        data = [data[x * 16 + (15 - y)] for y in range(16) for x in range(16)]
     return Glyph.from_data(glyph.code_point, data)
 
 

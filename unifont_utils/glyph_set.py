@@ -32,8 +32,14 @@ class GlyphSet:
             ValueError: If a code point occurs more than once.
         """
         self._glyphs: dict[str, Glyph] = {}
+        self._sorted_keys: list[str] | None = None
         for glyph in glyphs:
             self.add_glyph(glyph)
+
+    def _ordered_keys(self) -> list[str]:
+        if self._sorted_keys is None:
+            self._sorted_keys = sorted(self._glyphs, key=_sort_key)
+        return self._sorted_keys
 
     def __repr__(self) -> str:
         """Return a short description of the set."""
@@ -45,7 +51,7 @@ class GlyphSet:
 
     def __iter__(self) -> Iterator[Glyph]:
         """Iterate over glyphs in code point order."""
-        return (self._glyphs[code_point] for code_point in self.code_points)
+        return (self._glyphs[code_point] for code_point in self._ordered_keys())
 
     def __contains__(self, code_point: CodePoint) -> bool:
         """Return whether a glyph exists for a code point."""
@@ -71,7 +77,7 @@ class GlyphSet:
     @property
     def code_points(self) -> list[str]:
         """Normalized code points in numeric order."""
-        return sorted(self._glyphs, key=_sort_key)
+        return list(self._ordered_keys())
 
     def get(self, code_point: CodePoint, default: Glyph | None = None) -> Glyph | None:
         """Return the glyph of a code point, or ``default`` when it is missing."""
@@ -87,6 +93,7 @@ class GlyphSet:
         if glyph.code_point in self._glyphs:
             raise ValueError(f"Glyph {glyph.label} already exists.")
         self._glyphs[glyph.code_point] = glyph
+        self._sorted_keys = None
 
     def update_glyph(self, glyph: GlyphLike) -> None:
         """Replace an existing glyph.
@@ -102,6 +109,8 @@ class GlyphSet:
     def set_glyph(self, glyph: GlyphLike) -> None:
         """Add a glyph, replacing any glyph that has the same code point."""
         glyph = _as_glyph(glyph)
+        if glyph.code_point not in self._glyphs:
+            self._sorted_keys = None
         self._glyphs[glyph.code_point] = glyph
 
     def remove_glyph(self, code_point: CodePoint) -> Glyph:
@@ -112,6 +121,7 @@ class GlyphSet:
         """
         glyph = self[code_point]
         del self._glyphs[glyph.code_point]
+        self._sorted_keys = None
         return glyph
 
     def copy(self) -> Self:

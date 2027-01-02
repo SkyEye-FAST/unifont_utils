@@ -86,3 +86,27 @@ def test_save_glyph_images_validates_scheme_before_mkdir(tmp_path, glyphs):
 def test_normalize_page_rejects_invalid_values(page):
     with pytest.raises(ValueError, match="between 0x0 and 0x10FF"):
         _normalize_page(page)
+
+
+def test_page_image_rejects_too_many_colors(tmp_path):
+    path = tmp_path / "noisy.png"
+    image = Image.new("RGBA", (576, 544), (255, 255, 255, 255))
+    image.putpixel((0, 0), (0, 0, 0, 255))
+    image.putpixel((1, 0), (255, 0, 0, 255))
+    image.putpixel((2, 0), (0, 255, 0, 255))
+    image.save(path)
+    with pytest.raises(ValueError, match="black and white"):
+        image_to_hex_page(path, 0)
+    with pytest.raises(ValueError, match="not part of"):
+        image_to_hex_page(path, 0, color_scheme=ColorScheme.BLACK_AND_WHITE)
+
+
+def test_save_plane_image_places_narrow_and_wide_glyphs(tmp_path):
+    glyphs = GlyphSet([("0001", "80" + "00" * 15), ("0002", "8001" + "0000" * 15)])
+    path = tmp_path / "plane0.png"
+    save_plane_image(glyphs, path, 0)
+    with Image.open(path) as image:
+        assert image.getpixel((16, 0)) == 0
+        assert image.getpixel((17, 0)) != 0
+        assert image.getpixel((32, 0)) == 0
+        assert image.getpixel((47, 0)) == 0

@@ -65,7 +65,10 @@ def test_rotation_centers_narrow_glyphs():
     assert centered.hex_str == "0800" + "0000" * 15
     rotated = rotate_glyph(glyph)
     assert rotated.data.index(1) == 4 * 16 + 15
+    assert rotate_glyph(rotated, 1) == rotate_glyph(centered, 2)
+    assert rotate_glyph(rotated, 2) == rotate_glyph(centered, 3)
     assert rotate_glyph(rotated, -1) == centered
+    assert list(page_counts(GlyphSet([("0200", "0" * 32), ("0001", "0" * 32)]))) == [0, 2]
 
 
 def test_column_hex_puts_the_top_pixel_in_the_high_bit():

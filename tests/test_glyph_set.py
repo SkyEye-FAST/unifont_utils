@@ -36,6 +36,13 @@ def test_add_update_set_and_remove():
     assert glyphs["41"].hex_str == "F" * 32
     assert copy != glyphs
 
+    keys = glyphs.code_points
+    keys.append("FFFF")
+    assert glyphs.code_points == ["0041"]
+    glyphs.set_glyph(("0010", "0" * 32))
+    assert glyphs.code_points == ["0010", "0041"]
+    assert [g.code_point for g in glyphs] == ["0010", "0041"]
+
 
 def test_hex_file_round_trip_is_sorted(tmp_path):
     path = tmp_path / "font.hex"

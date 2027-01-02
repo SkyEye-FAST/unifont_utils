@@ -9,7 +9,6 @@ of its cell.
 """
 
 import re
-import struct
 from pathlib import Path
 
 from PIL import Image
@@ -185,21 +184,63 @@ def image_to_hex_page(
     with Image.open(img_path) as source, source.convert("RGBA") as image:
         if image.size != (WIDTH, HEIGHT):
             raise ValueError(f"Page images must be {WIDTH}x{HEIGHT} pixels.")
-        pixels = list(struct.iter_unpack("4B", image.tobytes()))
-    scheme = ColorScheme.detect(pixels, pixels[WIDTH - 1]) if color_scheme is None else color_scheme
-    bits = ColorScheme(scheme).to_data(pixels)
+        colors = image.getcolors(maxcolors=3)
+        raw = image.tobytes()
+    if colors is None:
+        if color_scheme is None:
+            raise ValueError("Images must use black and white, or transparency and one of them.")
+        resolved = ColorScheme(color_scheme)
+        allowed = {bytes(resolved.background), bytes(resolved.foreground)}
+        for offset in range(0, len(raw), 4):
+            pixel = raw[offset : offset + 4]
+            if pixel not in allowed:
+                raise ValueError(f"Pixel {tuple(pixel)} is not part of {resolved.value}.")
+    else:
+        unique_colors = [color for _, color in colors]
+        top_right = (
+            raw[(WIDTH - 1) * 4],
+            raw[(WIDTH - 1) * 4 + 1],
+            raw[(WIDTH - 1) * 4 + 2],
+            raw[(WIDTH - 1) * 4 + 3],
+        )
+        resolved = (
+            ColorScheme.detect(unique_colors, top_right)
+            if color_scheme is None
+            else ColorScheme(color_scheme)
+        )
+        resolved.to_data(unique_colors)
 
+    fg_bytes = bytes(resolved.foreground)
+    bg_bytes = bytes(resolved.background)
+    row_stride = WIDTH * 4
     glyphs = GlyphSet()
     for offset in range(256):
         top = 32 * ((offset & 0xF) + 1) - 1 + 8
         left = ((offset >> 4) + 2) * 32 + 8
-        starts = [(top + y) * WIDTH + left for y in range(16)]
-        rows = [bits[start : start + 16] for start in starts]
-        if not any(map(any, rows)):
+        row_masks: list[int] = []
+        wide = False
+        nonzero = False
+        for y in range(16):
+            pos = (top + y) * row_stride + left * 4
+            row_bits = 0
+            for x in range(16):
+                px = raw[pos + x * 4 : pos + x * 4 + 4]
+                if px == fg_bytes:
+                    row_bits |= 1 << (15 - x)
+                    if x >= 8:
+                        wide = True
+                elif px != bg_bytes:
+                    raise ValueError(f"Pixel {tuple(px)} is not part of {resolved.value}.")
+            if row_bits:
+                nonzero = True
+            row_masks.append(row_bits)
+        if not nonzero:
             continue
-        width = 16 if any(any(row[8:]) for row in rows) else 8
-        data = [pixel for row in rows for pixel in row[:width]]
-        glyphs.add_glyph(Glyph.from_data((page << 8) + offset, data))
+        if wide:
+            hex_str = "".join(f"{bits:04X}" for bits in row_masks)
+        else:
+            hex_str = "".join(f"{bits >> 8:02X}" for bits in row_masks)
+        glyphs.add_glyph(Glyph((page << 8) + offset, hex_str))
     return glyphs
 
 

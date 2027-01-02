@@ -14,23 +14,26 @@ from unifont_utils.glyph import Glyph
 from unifont_utils.glyph_set import GlyphSet
 
 # 4x5 hexadecimal digit patterns, one hexadecimal digit per row.
-_DIGITS = (
-    "69996",
-    "26227",
-    "F1F8F",
-    "E171E",
-    "99F11",
-    "F8F1F",
-    "68E96",
-    "F1244",
-    "69696",
-    "69716",
-    "F9F99",
-    "E9E9E",
-    "78887",
-    "E999E",
-    "F8E8F",
-    "F8E88",
+_DIGITS = tuple(
+    tuple(int(ch, 16) for ch in pattern)
+    for pattern in (
+        "69996",
+        "26227",
+        "F1F8F",
+        "E171E",
+        "99F11",
+        "F8F1F",
+        "68E96",
+        "F1244",
+        "69696",
+        "69716",
+        "F9F99",
+        "E9E9E",
+        "78887",
+        "E999E",
+        "F8E8F",
+        "F8E88",
+    )
 )
 
 _KINYA_INITIALS = (
@@ -77,7 +80,7 @@ def code_point_glyph(code_point: CodePoint) -> Glyph:
     for position, digit in enumerate(code):
         top = 2 if position < len(shifts) else 9
         for y, value in enumerate(_DIGITS[int(digit, 16)]):
-            rows[top + y] ^= int(value, 16) << shifts[position % len(shifts)]
+            rows[top + y] ^= value << shifts[position % len(shifts)]
     return Glyph(code, "".join(f"{row:04X}" for row in rows))
 
 

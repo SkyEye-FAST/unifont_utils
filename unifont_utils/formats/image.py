@@ -68,18 +68,26 @@ def save_glyph_images(
         save_glyph_image(glyph, path, scheme, img_format)
 
 
+_INVERT = bytes(range(255, -1, -1))
+
+
 def save_plane_image(glyphs: GlyphSet, file_path: FilePath, plane: int = 0) -> None:
     """Save a 4096x4096 black-on-white image of a plane, a 16x16 cell per code point."""
     if isinstance(plane, bool) or not isinstance(plane, int) or not 0 <= plane <= 16:
         raise ValueError("The plane must be between 0 and 16.")
-    with Image.new("1", (4096, 4096), 1) as image:
-        for glyph in glyphs:
-            code = int(glyph.code_point, 16)
-            if code >> 16 != plane:
-                continue
-            with Image.new("1", (glyph.width, 16)) as bitmap:
-                bitmap.putdata([0 if pixel else 255 for pixel in glyph.data])
-                image.paste(bitmap, ((code & 0xFF) * 16, (code >> 8 & 0xFF) * 16))
+    buf = bytearray(b"\xff" * (4096 * 512))
+    for glyph in glyphs._glyphs.values():
+        code = int(glyph.code_point, 16)
+        if code >> 16 != plane:
+            continue
+        raw = bytes.fromhex(glyph.hex_str).translate(_INVERT)
+        row_bytes = glyph.width // 8
+        row_base = (code >> 8 & 0xFF) * 16
+        col_byte = (code & 0xFF) * 2
+        for y in range(16):
+            pos = (row_base + y) * 512 + col_byte
+            buf[pos : pos + row_bytes] = raw[y * row_bytes : (y + 1) * row_bytes]
+    with Image.frombytes("1", (4096, 4096), bytes(buf)) as image:
         image.save(file_path)
 
 

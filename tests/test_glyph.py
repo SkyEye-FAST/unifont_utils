@@ -74,6 +74,21 @@ def test_find_replace_and_apply_patterns():
     with pytest.raises(ValueError, match="out of bounds"):
         glyph.apply_pattern(14, 0, ReplacePattern([1] * 9, 3))
 
+    assert glyph.find_matches(SearchPattern([1] * 81, 9)) == []
+    assert len(glyph.find_matches(SearchPattern([0] * 9, 3))) == 14 * 6
+    original_hex = glyph.hex_str
+    glyph.replace(SearchPattern([1] * 16, 4), ReplacePattern([0] * 16, 4))
+    assert glyph.hex_str == original_hex
+
+    wide = Glyph.from_data(
+        0x4E00, [1 if (y % 4 == 0 and x % 3 == 0) else 0 for y in range(16) for x in range(16)]
+    )
+    pat = SearchPattern([1, 0, 0, 1, 0, 0, 0, 0, 0], 3)
+    expected = [
+        (r, c) for r in range(14) for c in range(14) if pat.matches(wide.data, wide.width, r, c)
+    ]
+    assert wide.find_matches(pat) == expected
+
 
 def test_color_scheme_detects_and_decodes_pixels():
     assert ColorScheme("black_and_white") is ColorScheme.BLACK_AND_WHITE

@@ -52,7 +52,7 @@ class Glyph:
         """Glyphs are equal when their code points and bitmaps are equal."""
         if not isinstance(other, Glyph):
             return NotImplemented
-        return str(self) == str(other)
+        return self._code_point == other._code_point and self._hex_str == other._hex_str
 
     __hash__ = None  # type: ignore[assignment]
 
@@ -105,13 +105,32 @@ class Glyph:
 
     def find_matches(self, search_pattern: SearchPattern) -> list[tuple[int, int]]:
         """Return the ``(row, col)`` coordinates where a pattern matches."""
-        data = self.data
-        return [
-            (row, col)
-            for row in range(16 - search_pattern.height + 1)
-            for col in range(self.width - search_pattern.width + 1)
-            if search_pattern.matches(data, self.width, row, col)
-        ]
+        gw, pw, ph = self.width, search_pattern.width, search_pattern.height
+        if pw > gw:
+            return []
+        active: list[tuple[int, int]] = []
+        pattern_data = search_pattern.data
+        for y in range(ph):
+            mask = 0
+            base = y * pw
+            for x in range(pw):
+                mask = (mask << 1) | pattern_data[base + x]
+            if mask:
+                active.append((y, mask))
+        if not active:
+            return [(row, col) for row in range(16 - ph + 1) for col in range(gw - pw + 1)]
+        raw = bytes.fromhex(self._hex_str)
+        g_rows = list(raw) if gw == 8 else [raw[i] << 8 | raw[i + 1] for i in range(0, 32, 2)]
+        matches: list[tuple[int, int]] = []
+        for row in range(16 - ph + 1):
+            for col in range(gw - pw + 1):
+                shift = gw - pw - col
+                for y, mask in active:
+                    if ((g_rows[row + y] >> shift) & mask) != mask:
+                        break
+                else:
+                    matches.append((row, col))
+        return matches
 
     def apply_pattern(self, row: int, col: int, replace_pattern: ReplacePattern) -> None:
         """Write a replacement pattern with its top-left corner at ``(row, col)``.
@@ -139,8 +158,11 @@ class Glyph:
             replace_pattern.height,
         ):
             raise ValueError("The two patterns must have the same dimensions.")
+        matches = self.find_matches(search_pattern)
+        if not matches:
+            return
         data = self.data
-        for row, col in self.find_matches(search_pattern):
+        for row, col in matches:
             replace_pattern.apply(data, self.width, row, col)
         self.data = data
 
