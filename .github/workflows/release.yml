@@ -44,6 +44,12 @@ jobs:
           uv run --locked ruff format --check --diff .
           uv run --locked pytest -q
 
+      - name: Extract release notes
+        shell: bash
+        run: |
+          package_version="$(uv run --locked python -c 'from unifont_utils import __version__; print(__version__)')"
+          uv run --locked python scripts/release_notes.py "${package_version}" --output release-notes.md
+
       - name: Build distributions
         run: uv build --no-build-isolation
 
@@ -52,6 +58,13 @@ jobs:
         with:
           name: python-package-distributions
           path: dist/*
+          if-no-files-found: error
+
+      - name: Upload release notes
+        uses: actions/upload-artifact@v6
+        with:
+          name: release-notes
+          path: release-notes.md
           if-no-files-found: error
 
   publish-to-pypi:
@@ -86,8 +99,19 @@ jobs:
           name: python-package-distributions
           path: dist
 
+      - name: Download release notes
+        uses: actions/download-artifact@v6
+        with:
+          name: release-notes
+          path: release-notes
+
       - name: Create GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: gh release create "${GITHUB_REF_NAME}" dist/* --verify-tag --generate-notes --title "${GITHUB_REF_NAME}"
+        run: |
+          gh release create "${GITHUB_REF_NAME}" dist/* \
+            --verify-tag \
+            --title "${GITHUB_REF_NAME}" \
+            --notes "$(cat release-notes/release-notes.md)" \
+            --generate-notes
