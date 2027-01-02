@@ -1,5 +1,37 @@
 # Changelog
 
+## [Unreleased]
+
+## [0.9.0] - 2027-01-02
+
+### Added
+
+- Support for Python 3.15 (Python 3.11–3.15 test matrix and locked dependencies updated to Pillow 13.0, fontTools 4.69, Rich 15.0 and Ruff 0.17).
+- Extended glyph widths of 4, 12 and 20 pixels (height 16) in `Glyph`, `normalize_hex`, `patterns`, `hexdraw`, single-glyph images, BDF (with byte-aligned rows and adaptive `FONTBOUNDINGBOX`), OpenType (TTF/CFF OTF), terminal display, `column_hex`, `GlyphSet.load_hex_file(..., extended=True)`, `check_hex_file(..., extended=True)` and CLI `--extended`.
+- `GlyphSet.iter_range`, `GlyphSet.count_range` (binary search on sorted keys) and the read-only `GlyphSet.mapping` view.
+- `ColorScheme.opaque` property and PNG color-scheme metadata (`unifont-utils:color_scheme`) written by `save_glyph_image` and honored by `load_glyph_image` when `color_scheme` is omitted.
+- `STANDARD_WIDTHS` and `SUPPORTED_WIDTHS` constants in `unifont_utils.base`.
+
+### Changed
+
+- `Glyph`, `Glyph.from_data`, `Glyph.parse` and `normalize_hex` now accept 4-, 8-, 12-, 16- and 20-pixel widths (16/32/48/64/80 hex digits; 64/128/192/256/320 pixels). To avoid ambiguity with truncated `.hex` files, `GlyphSet.load_hex_file`, `check_hex_file`, `UnifontDownloader` and CLI `.hex` commands remain restricted to 8- and 16-pixel widths by default unless `extended=True` / `--extended` is passed.
+- Fixed-cell operations explicitly reject unsupported widths before writing output: page images require 8 or 16 pixels on the target page, plane overviews and `rotate_glyph` accept up to 16 pixels (rejecting 20), and `add_combining_circles` requires 8 or 16 pixels for glyphs receiving a circle.
+- `Pattern` supports widths from 3 to 20 pixels and heights from 3 to 16 pixels.
+- `ColorScheme` now inherits from `enum.StrEnum`.
+- Atomic file commits (`os.replace` with symlink/mode preservation when overwriting; `os.link` with exclusive-create fallback when overwriting is forbidden) for `.hex`, `.bdf`, downloaded files and CLI text outputs.
+- Stream BDF files line by line in `load_bdf_file` and `save_bdf_file`, merge identical consecutive horizontal pixel runs in OpenType export, optimize plane overview rendering, bitmask pattern matching, `diff_glyph_sets`, `page_counts`, `rotate_glyph` and `fill_ranges`, and defer heavy imports (`PIL`, `requests`, `rich`, `fontTools`) for faster startup.
+
+### Fixed
+
+- Reject incomplete or mismatched BDF bitmaps and missing `ENDCHAR` before overwriting `.hex` output (#1), validate complete BDF structure (`STARTFONT`, `CHARS`, `ENDFONT`, glyph count including `ENCODING -1`) in `load_bdf_file`, and reject malformed BDF properties, negative `BBX` dimensions and invalid bitmap rows.
+- Validate downloaded archives and `.hex` records with compressed/decompressed size limits before committing, prevent concurrent overwrites when `force=False`, validate positive finite `timeout`, reject directory destinations before downloading and handle invalid `Content-Length` headers.
+- Reject exact pixel-count mismatches (such as 125–127 or 253–255 pixels) in `Glyph.from_data` and `Glyph.data`, reject non-hex/prefixed/boolean/float inputs in `code_point_value`, `Converter` and `_normalize_page`, reject `width=0` in `Pattern`, and reject reversed ranges (`start > end`) in `select_range`, `coverage`, `fill_ranges`, `read_blocks` and `read_ranges`.
+- Preserve opaque colors when saving transparent page color schemes as BMP, check image dimensions before converting to RGBA, separate ASCII CFF font names from Unicode `name` table entries in `save_opentype` (fixing non-ASCII family names in CFF OTF), and replace Pillow 14 deprecated `Image.getdata()` calls.
+
+### Removed
+
+- Support for EOL Python 3.10 (`requires-python` is now `>=3.11,<4.0`).
+
 ## [0.8.0] - 2026-10-20
 
 ### Added
@@ -30,5 +62,3 @@
 - `Validator`; use `unifont_utils.base.normalize_code_point`, `format_code_point` and `normalize_hex`.
 - `Glyph.update_data_at_index`, `Glyph.auto_detect_color_scheme`, `Glyph + Glyph`, `GlyphSet.get_glyph` (use `glyphs[code_point]`), `GlyphSet.glyphs`, `GlyphSet.init_glyphs`, `GlyphSet.get_glyphs`, `GlyphSet.save_unicode_page` (use `formats.save_page_image`) and the `GlyphSet` item assignment, deletion and `+` operators.
 - The Textual editor, now the independent UniPie project, with the `edit` command, `GlyphEditor`, `GlyphReplacer` and the Textual dependency.
-
-## [Unreleased]
