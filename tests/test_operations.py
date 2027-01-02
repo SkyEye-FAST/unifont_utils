@@ -2,11 +2,13 @@
 
 import json
 
+import pytest
 from click.testing import CliRunner
 
 from unifont_utils import Glyph, GlyphSet
 from unifont_utils.cli import cli
 from unifont_utils.formats.hex import check_hex_file
+from unifont_utils.formats.tables import read_blocks, read_ranges
 from unifont_utils.operations import (
     add_combining_circles,
     column_hex,
@@ -88,6 +90,24 @@ def test_check_hex_file_reports_every_problem(tmp_path):
     issues = check_hex_file(path)
     assert [issue.split(":")[0] for issue in issues] == ["Line 2", "Line 3", "Line 4", "Line 5"]
     assert "out of order" in issues[1] and "duplicate" in issues[2]
+
+
+def test_tables_reject_invalid_and_reversed_ranges(tmp_path):
+    blocks = tmp_path / "blocks.txt"
+    blocks.write_text("00FF..0000; Reversed\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="line 1"):
+        read_blocks(blocks)
+    blocks.write_text("ZZZZ..00FF; Bad\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="line 1"):
+        read_blocks(blocks)
+
+    ranges = tmp_path / "ranges.txt"
+    ranges.write_text("00FF 0000\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="line 1"):
+        read_ranges(ranges)
+    ranges.write_text("110000\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="line 1"):
+        read_ranges(ranges)
 
 
 def test_hex_batch_commands(tmp_path):

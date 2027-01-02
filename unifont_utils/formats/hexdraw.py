@@ -9,12 +9,18 @@ the same line, and ends with a blank line.
 from unifont_utils.glyph import Glyph
 from unifont_utils.glyph_set import GlyphSet
 
+_HEX_TO_DRAW = {
+    f"{value:X}": "".join("#" if value & (8 >> bit) else "-" for bit in range(4))
+    for value in range(16)
+}
+_DRAW_TO_BITS = str.maketrans({"#": "1", "-": "0"})
+
 
 def to_hexdraw(glyphs: GlyphSet) -> str:
     """Return the glyphs as hexdraw text."""
     records = []
     for glyph in glyphs:
-        pixels = "".join("#" if pixel else "-" for pixel in glyph.data)
+        pixels = "".join(_HEX_TO_DRAW[digit] for digit in glyph.hex_str)
         rows = [pixels[y * glyph.width : (y + 1) * glyph.width] for y in range(16)]
         records.append(f"{glyph.code_point}:\t" + "\n\t".join(rows) + "\n\n")
     return "".join(records)
@@ -31,20 +37,32 @@ def from_hexdraw(text: str) -> GlyphSet:
     rows: list[str] = []
     for line in text.splitlines():
         if not line.strip():
+            if code_point is not None:
+                raise ValueError(f"U+{code_point} has {len(rows)} rows instead of 16.")
             continue
-        head, _, row = line.partition("\t")
+        head, sep, row = line.partition("\t")
+        if not sep:
+            raise ValueError(f"Expected tab-separated hexdraw row: {line!r}.")
         if head:
             if code_point is not None:
                 raise ValueError(f"U+{code_point} has {len(rows)} rows instead of 16.")
-            code_point = head.rstrip(":")
+            if not head.endswith(":"):
+                raise ValueError(f"Malformed hexdraw header: {head!r}.")
+            code_point = head[:-1]
         elif code_point is None:
             raise ValueError("Pixel rows must follow a code point.")
         rows.append(row)
         if len(rows) == 16:
             pixels = "".join(rows)
-            if len(set(map(len, rows))) != 1 or not set(pixels) <= {"#", "-"}:
-                raise ValueError(f"U+{code_point}: rows must be equally wide '#' and '-' pixels.")
-            glyphs.add_glyph(Glyph.from_data(code_point, (int(p == "#") for p in pixels)))
+            widths = set(map(len, rows))
+            if (
+                len(widths) != 1
+                or next(iter(widths)) not in {8, 16}
+                or not set(pixels) <= {"#", "-"}
+            ):
+                raise ValueError(f"U+{code_point}: rows must be 8 or 16 '#' and '-' pixels.")
+            hex_str = f"{int(pixels.translate(_DRAW_TO_BITS), 2):0{len(pixels) // 4}X}"
+            glyphs.add_glyph(Glyph(code_point, hex_str))
             code_point, rows = None, []
     if code_point is not None:
         raise ValueError(f"U+{code_point} has {len(rows)} rows instead of 16.")

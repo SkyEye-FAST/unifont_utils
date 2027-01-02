@@ -80,6 +80,44 @@ def test_import_bdf_preserves_output_on_unterminated_bitmap(glyphs, tmp_path):
     assert output.read_text(encoding="utf-8") == "original"
 
 
+def test_bdf_rejects_unterminated_unencoded_glyph():
+    text = (
+        "STARTCHAR unencoded\nENCODING -1\nDWIDTH 8 0\nBBX 1 1 0 0\nBITMAP\n80\n"
+        "STARTCHAR A\nENCODING 65\nDWIDTH 8 0\nBBX 1 1 0 0\nBITMAP\n80\nENDCHAR\nENDFONT\n"
+    )
+    with pytest.raises(ValueError, match="Missing ENDCHAR"):
+        from_bdf(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "STARTCHAR A\nENCODING 65\nSTARTCHAR B\nENCODING 66\nENDCHAR\nENDFONT\n",
+        "STARTCHAR A\nENCODING 65\nENDCHAR\nENDFONT\n",
+        "STARTCHAR A\nENCODING 65\nENDFONT\n",
+        "STARTCHAR A\nENCODING 65\n",
+        "STARTCHAR A\nDWIDTH 8 0\nBBX 1 1 0 0\nBITMAP\n80\nENDCHAR\nENDFONT\n",
+        "STARTCHAR A\nENCODING 65\nBBX 1 1 0 0\nBITMAP\n80\nENDCHAR\nENDFONT\n",
+        "STARTCHAR A\nENCODING 65\nDWIDTH 8 0\nBITMAP\n80\nENDCHAR\nENDFONT\n",
+        "STARTCHAR A\nENCODING 65\nDWIDTH 8 0\nBBX -1 1 0 0\nBITMAP\n80\nENDCHAR\nENDFONT\n",
+        "STARTCHAR A\nENCODING 65 66\nDWIDTH 8 0\nBBX 1 1 0 0\nBITMAP\n80\nENDCHAR\nENDFONT\n",
+        "STARTCHAR A\nENCODING 65\nDWIDTH 8 0\nBBX 8 1 0 0\nBITMAP\n0080\nENDCHAR\nENDFONT\n",
+        "STARTCHAR A\nENCODING 65\nDWIDTH 8 0\nBBX 3 1 0 0\nBITMAP\nA\nENDCHAR\nENDFONT\n",
+        "STARTCHAR A\nENCODING 65\nDWIDTH 8 0\nBBX 3 1 0 0\nBITMAP\n+A\nENDCHAR\nENDFONT\n",
+        "STARTCHAR A\nENCODING 65\nDWIDTH 8 0\nBBX 3 1 0 0\nBITMAP\n0xA0\nENDCHAR\nENDFONT\n",
+        "STARTCHAR A\nENCODING 65\nDWIDTH 8 0\nBBX 3 1 0 0\nBITMAP\nA0 junk\nENDCHAR\nENDFONT\n",
+    ],
+)
+def test_bdf_rejects_malformed_chars(text):
+    with pytest.raises(ValueError):
+        from_bdf(text)
+
+
+def test_bdf_handles_empty_bbox_and_nonstandard_encoding():
+    text = "STARTCHAR space\nENCODING -1 65\nDWIDTH 8 0\nBBX 0 0 0 0\nBITMAP\nENDCHAR\nENDFONT\n"
+    assert str(*from_bdf(text)) == "0041:" + "0" * 32
+
+
 def test_hexdraw_round_trip(glyphs):
     text = to_hexdraw(glyphs)
     assert "0041:\t#-------\n\t--------\n" in text
@@ -88,7 +126,15 @@ def test_hexdraw_round_trip(glyphs):
 
 @pytest.mark.parametrize(
     "text",
-    ["0041:\t#-------\n", "0041:\tXXXXXXXX\n" + "\t--------\n" * 15, "\t--------\n"],
+    [
+        "0041:\t#-------\n",
+        "0041:\tXXXXXXXX\n" + "\t--------\n" * 15,
+        "\t--------\n",
+        "0041: --------\n",
+        "0041\t--------\n",
+        "0041:\t--------\n\n\t--------\n",
+        "0041:\t" + "-" * 10 + "\n" + "\t" + "-" * 10 + "\n" * 15,
+    ],
 )
 def test_hexdraw_rejects_malformed_glyphs(text):
     with pytest.raises(ValueError):

@@ -21,19 +21,20 @@ def check_hex_file(file_path: FilePath) -> list[str]:
             if not line.strip():
                 continue
             try:
-                code_point = Glyph.parse(line).code_point
+                glyph = Glyph.parse(line)
             except ValueError as exc:
                 issues.append(f"Line {line_number}: {exc}")
                 continue
+            code_point = glyph.code_point
             if code_point in first_lines:
                 issues.append(
-                    f"Line {line_number}: duplicate U+{code_point} "
+                    f"Line {line_number}: duplicate {glyph.label} "
                     f"(first at line {first_lines[code_point]})."
                 )
             first_lines.setdefault(code_point, line_number)
             value = int(code_point, 16)
             if value < previous:
-                issues.append(f"Line {line_number}: U+{code_point} is out of order.")
+                issues.append(f"Line {line_number}: {glyph.label} is out of order.")
             previous = value
     return issues
 

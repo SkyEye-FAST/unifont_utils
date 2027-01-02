@@ -5,7 +5,7 @@
 from collections.abc import Iterator
 from pathlib import Path
 
-from unifont_utils.base import FilePath, normalize_code_point
+from unifont_utils.base import FilePath, code_point_value, normalize_code_point
 
 
 def _records(file_path: FilePath, comment: str) -> Iterator[tuple[int, str]]:
@@ -35,9 +35,16 @@ def read_blocks(file_path: FilePath) -> list[tuple[str, str, str]]:
     for line_number, content in _records(file_path, "#"):
         bounds, _, name = content.partition(";")
         start, dots, end = bounds.partition("..")
-        if not dots or not name.strip():
+        start_str, end_str, name_str = start.strip(), end.strip(), name.strip()
+        if not dots or not name_str:
             raise ValueError(f"{file_path}, line {line_number}: expected 'start..end; name'.")
-        blocks.append((start.strip(), end.strip(), name.strip()))
+        try:
+            first, last = code_point_value(start_str), code_point_value(end_str)
+            if first > last:
+                raise ValueError(f"range start {start_str} exceeds end {end_str}.")
+        except ValueError as exc:
+            raise ValueError(f"{file_path}, line {line_number}: {exc}") from exc
+        blocks.append((start_str, end_str, name_str))
     return blocks
 
 
@@ -48,6 +55,12 @@ def read_ranges(file_path: FilePath) -> list[tuple[str, str]]:
         bounds = content.split()
         if len(bounds) > 2:
             raise ValueError(f"{file_path}, line {line_number}: expected one or two code points.")
+        try:
+            first, last = code_point_value(bounds[0]), code_point_value(bounds[-1])
+            if first > last:
+                raise ValueError(f"range start {bounds[0]} exceeds end {bounds[-1]}.")
+        except ValueError as exc:
+            raise ValueError(f"{file_path}, line {line_number}: {exc}") from exc
         ranges.append((bounds[0], bounds[-1]))
     return ranges
 
