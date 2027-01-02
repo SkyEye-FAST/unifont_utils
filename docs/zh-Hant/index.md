@@ -9,8 +9,8 @@ Unifont Utils 是一套處理 [GNU Unifont](https://unifoundry.com/unifont/) 的
 
 [![Documentation Status](https://readthedocs.org/projects/unifont-utils/badge/?version=latest)](https://unifont-utils.readthedocs.io/latest/zh-Hant/?badge=latest)
 [![CI](https://github.com/SkyEye-FAST/unifont_utils/actions/workflows/ci.yml/badge.svg)](https://github.com/SkyEye-FAST/unifont_utils/actions/workflows/ci.yml)
-![PyPI - Version](https://img.shields.io/pypi/v/unifont_utils)
-![GitHub Release](https://img.shields.io/github/v/release/SkyEye-FAST/unifont_utils)
+[![PyPI - Version](https://img.shields.io/pypi/v/unifont_utils)](https://pypi.org/project/unifont-utils/)
+[![GitHub Release](https://img.shields.io/github/v/release/SkyEye-FAST/unifont_utils)](https://github.com/SkyEye-FAST/unifont_utils/releases)
 
 本專案不以逐一複製 GNU 官方的 [Unifoundry Unifont Utilities (UUU)](https://unifoundry.com/unifont/unifont-utilities.html) 為目標，但盡可能涵蓋了其中的常用功能，並額外提供適合 Python 環境的工具。其中碼位方框、點字（Braille）與 Kinya 字形產生器，以及相容 `unihex2bmp` 的碼位頁影像，輸出結果均與官方程式逐像素一致。
 

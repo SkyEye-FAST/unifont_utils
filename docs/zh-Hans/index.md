@@ -9,8 +9,8 @@ Unifont Utils 是一款与 [GNU Unifont](https://unifoundry.com/unifont/) 相关
 
 [![Documentation Status](https://readthedocs.org/projects/unifont-utils/badge/?version=latest)](https://unifont-utils.readthedocs.io/latest/?badge=latest)
 [![CI](https://github.com/SkyEye-FAST/unifont_utils/actions/workflows/ci.yml/badge.svg)](https://github.com/SkyEye-FAST/unifont_utils/actions/workflows/ci.yml)
-![PyPI - Version](https://img.shields.io/pypi/v/unifont_utils)
-![GitHub Release](https://img.shields.io/github/v/release/SkyEye-FAST/unifont_utils)
+[![PyPI - Version](https://img.shields.io/pypi/v/unifont_utils)](https://pypi.org/project/unifont-utils/)
+[![GitHub Release](https://img.shields.io/github/v/release/SkyEye-FAST/unifont_utils)](https://github.com/SkyEye-FAST/unifont_utils/releases)
 
 本项目不以还原 GNU 官方的 [Unifoundry Unifont Utilities (UUU)](https://unifoundry.com/unifont/unifont-utilities.html) 为目的，但尽可能覆盖了其中的常用功能，并提供更多额外工具。其中码位方框、盲文与 Kinya 字形生成，以及兼容 `unihex2bmp` 的码位页图片等功能，输出均与官方程序逐像素一致。
 

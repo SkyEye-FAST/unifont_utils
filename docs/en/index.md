@@ -9,8 +9,8 @@ You can use it to read and write `.hex` font files, inspect, edit, diff, and bat
 
 [![Documentation Status](https://readthedocs.org/projects/unifont-utils/badge/?version=latest)](https://unifont-utils.readthedocs.io/latest/en/?badge=latest)
 [![CI](https://github.com/SkyEye-FAST/unifont_utils/actions/workflows/ci.yml/badge.svg)](https://github.com/SkyEye-FAST/unifont_utils/actions/workflows/ci.yml)
-![PyPI - Version](https://img.shields.io/pypi/v/unifont_utils)
-![GitHub Release](https://img.shields.io/github/v/release/SkyEye-FAST/unifont_utils)
+[![PyPI - Version](https://img.shields.io/pypi/v/unifont_utils)](https://pypi.org/project/unifont-utils/)
+[![GitHub Release](https://img.shields.io/github/v/release/SkyEye-FAST/unifont_utils)](https://github.com/SkyEye-FAST/unifont_utils/releases)
 
 Unifont Utils does not try to clone GNU's [Unifoundry Unifont Utilities (UUU)](https://unifoundry.com/unifont/unifont-utilities.html) program for program, though it covers most of the same tasks and adds helpers suited to Python code. Where exact compatibility matters, such as code point placeholder boxes, Braille and Kinya glyph generation, and `unihex2bmp` page grids, the output matches the official GNU tools pixel for pixel.
 
