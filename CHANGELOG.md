@@ -2,9 +2,18 @@
 
 ## [Unreleased]
 
+## [0.9.1] - 2027-01-02
+
+### Added
+
+- Traditional Chinese (`zh-Hant`) documentation (`docs/zh-Hant/`) and `README_zh-Hant.md`.
+- `SURROGATES` constant in `unifont_utils.base`.
+
 ### Changed
 
 - `Glyph` raises `ValueError` for surrogates (`U+D800`–`U+DFFF`), including those read from `.hex`, BDF, hexdraw and page image files. `fill_ranges` skips surrogates.
+- Migrate the Simplified Chinese documentation locale from `zh` to `zh-Hans` (`docs/zh-Hans/`, `README_zh-Hans.md`) and rewrite the Simplified Chinese and English documentation.
+- Omit GitHub alert blocks from the PyPI package description at build time.
 
 ## [0.9.0] - 2027-01-02
 
