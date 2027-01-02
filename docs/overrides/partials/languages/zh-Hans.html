@@ -1,0 +1,2 @@
+{% import "partials/languages/zh.html" as zh %}
+{% macro t(key) %}{{ "zh-Hans" if key == "language" else zh.t(key) }}{% endmacro %}

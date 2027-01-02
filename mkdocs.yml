@@ -37,12 +37,15 @@ theme:
 
 plugins:
   - search:
+      lang:
+        - zh
+        - en
       # jieba segments Chinese words with zero-width spaces.
       separator: "[\\s\u200b\\-]+"
   - i18n:
       docs_structure: folder
       languages:
-        - locale: zh
+        - locale: zh-Hans
           name: 简体中文
           default: true
           nav:
