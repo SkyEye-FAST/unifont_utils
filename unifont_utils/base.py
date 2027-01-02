@@ -14,6 +14,9 @@ CodePoints: TypeAlias = Iterable[CodePoint]
 STANDARD_WIDTHS: tuple[int, ...] = (8, 16)
 SUPPORTED_WIDTHS: tuple[int, ...] = (4, 8, 12, 16, 20)
 
+SURROGATES = range(0xD800, 0xE000)
+"""Surrogate code points, which have no glyph."""
+
 _STANDARD_HEX_LENGTHS = frozenset(width * 4 for width in STANDARD_WIDTHS)
 _SUPPORTED_HEX_LENGTHS = frozenset(width * 4 for width in SUPPORTED_WIDTHS)
 _HEX_DIGITS = re.compile(r"[0-9A-Fa-f]+")
@@ -71,6 +74,7 @@ __all__ = [
     "FilePath",
     "STANDARD_WIDTHS",
     "SUPPORTED_WIDTHS",
+    "SURROGATES",
     "code_point_value",
     "format_code_point",
     "normalize_code_point",

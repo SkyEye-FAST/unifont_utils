@@ -252,7 +252,7 @@ def test_opentype_metrics_and_rendering(glyphs, tmp_path, font_format):
 
 
 def test_opentype_rejects_too_many_glyphs(tmp_path):
-    glyphs = GlyphSet((code, "0" * 32) for code in range(0xFFFF))
+    glyphs = GlyphSet((code, "0" * 32) for code in range(0x10000, 0x1FFFF))
     with pytest.raises(ValueError, match="65534"):
         save_opentype(glyphs, tmp_path / "font.otf", font_format="otf")
 

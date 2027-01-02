@@ -21,6 +21,7 @@ def test_code_point_boxes():
     assert merged.code_points == ["0041", "0042", "0043", "0044", "0045", "0046"]
     with pytest.raises(ValueError, match="exceeds end"):
         fill_ranges([("0041", "0042"), ("010001", "FFFF")])
+    assert fill_ranges([("D7FF", "E000")]).code_points == ["D7FF", "E000"]
 
 
 def test_braille():

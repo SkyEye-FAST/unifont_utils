@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- `Glyph` raises `ValueError` for surrogates (`U+D800`–`U+DFFF`), including those read from `.hex`, BDF, hexdraw and page image files. `fill_ranges` skips surrogates.
+
 ## [0.9.0] - 2027-01-02
 
 ### Added

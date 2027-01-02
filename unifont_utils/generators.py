@@ -9,7 +9,13 @@ Andrew Miller.
 
 from collections.abc import Iterable
 
-from unifont_utils.base import CodePoint, code_point_value, format_code_point, normalize_code_point
+from unifont_utils.base import (
+    SURROGATES,
+    CodePoint,
+    code_point_value,
+    format_code_point,
+    normalize_code_point,
+)
 from unifont_utils.glyph import Glyph
 from unifont_utils.glyph_set import GlyphSet
 
@@ -85,7 +91,10 @@ def code_point_glyph(code_point: CodePoint) -> Glyph:
 
 
 def fill_ranges(ranges: Iterable[tuple[CodePoint, CodePoint]]) -> GlyphSet:
-    """Return code point boxes for inclusive ranges; overlapping ranges are combined."""
+    """Return code point boxes for inclusive ranges, skipping surrogates.
+
+    Overlapping ranges are combined.
+    """
     intervals: list[tuple[int, int]] = []
     for start, end in ranges:
         first, last = code_point_value(start), code_point_value(end)
@@ -104,7 +113,8 @@ def fill_ranges(ranges: Iterable[tuple[CodePoint, CodePoint]]) -> GlyphSet:
     result = GlyphSet()
     for start, end in merged:
         for code in range(start, end + 1):
-            result.add_glyph(code_point_glyph(code))
+            if code not in SURROGATES:
+                result.add_glyph(code_point_glyph(code))
     return result
 
 

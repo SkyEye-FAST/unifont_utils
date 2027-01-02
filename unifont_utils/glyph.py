@@ -8,7 +8,9 @@ from typing import Self
 
 from unifont_utils.base import (
     SUPPORTED_WIDTHS,
+    SURROGATES,
     CodePoint,
+    code_point_value,
     format_code_point,
     normalize_code_point,
     normalize_hex,
@@ -37,7 +39,13 @@ class Glyph:
     __slots__ = ("_code_point", "_hex_str")
 
     def __init__(self, code_point: CodePoint, hex_str: str) -> None:
-        """Create a glyph from a code point and a 16-, 32-, 48-, 64- or 80-digit bitmap."""
+        """Create a glyph from a code point and a 16-, 32-, 48-, 64- or 80-digit bitmap.
+
+        Raises:
+            ValueError: If the code point or bitmap is invalid, or the code point is a surrogate.
+        """
+        if code_point_value(code_point) in SURROGATES:
+            raise ValueError(f"Surrogate {format_code_point(code_point)} cannot have a glyph.")
         self._code_point = normalize_code_point(code_point)
         self.hex_str = hex_str
 
