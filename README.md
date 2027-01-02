@@ -9,8 +9,7 @@
 
 This project provides a set of tools for working with the GNU Unifont.
 
-**See the documentation at [Read the Docs](https://unifont-utils.readthedocs.io/latest/en/)
-for more information.**
+**See the documentation at [Read the Docs](https://unifont-utils.readthedocs.io/latest/en/) for more information.**
 
 ## Installation
 
@@ -71,14 +70,11 @@ unifont-utils convert font export --path latin.hex --format otf --output latin.o
 unifont-utils generate filler --range E000 E0FF --output filler.hex
 ```
 
-The `hex` group queries, edits, checks and processes `.hex` files. The `convert` group
-handles images, unihex2bmp pages, BDF, hexdraw text and OpenType fonts. The `generate`
-group creates glyphs by algorithm.
+The `hex` group queries, edits, checks and processes `.hex` files. The `convert` group handles images, unihex2bmp pages, BDF, hexdraw text and OpenType fonts. The `generate` group creates glyphs by algorithm.
 
 ## Development
 
-The repository uses [uv](https://docs.astral.sh/uv/) for locked environments and Ruff for linting
-and formatting:
+The repository uses [uv](https://docs.astral.sh/uv/) for locked environments and Ruff for linting and formatting:
 
 ```shell
 uv sync --locked
@@ -87,8 +83,7 @@ uv run --locked ruff check .
 uv run --locked ruff format --check .
 ```
 
-The documentation lives in `docs/`, with Chinese pages in `docs/zh` and English pages in
-`docs/en`. Preview both languages with:
+The documentation lives in `docs/`, with Chinese pages in `docs/zh` and English pages in `docs/en`. Preview both languages with:
 
 ```shell
 uv sync --locked --group docs
