@@ -37,12 +37,45 @@ def test_glyph_exposes_bitmap_as_hex_and_pixels():
     assert Glyph.from_data("0041", (0 for _ in range(128))).width == 8
     assert Glyph.from_data("4E00", (0 for _ in range(256))).width == 16
     glyph.hex_str = "F" * 32
-    for bad_len in (125, 126, 127, 253, 254, 255):
-        with pytest.raises(ValueError, match="128 or 256"):
+    for bad_len in (63, 65, 127, 129, 191, 193, 255, 257, 319, 321):
+        with pytest.raises(ValueError, match="Expected"):
             Glyph.from_data("0041", (0 for _ in range(bad_len)))
-        with pytest.raises(ValueError, match="128 or 256"):
+        with pytest.raises(ValueError, match="Expected"):
             glyph.data = (0 for _ in range(bad_len))
         assert glyph.hex_str == "F" * 32
+
+
+@pytest.mark.parametrize("width", [4, 8, 12, 16, 20])
+def test_glyph_supports_all_extended_widths(width):
+    count = width * 16
+    hex_digits = width * 4
+    blank = Glyph.from_data("0041", (0 for _ in range(count)))
+    assert (blank.width, len(blank.hex_str)) == (width, hex_digits)
+    assert blank.data == [0] * count
+
+    full = Glyph.from_data("0041", (1 for _ in range(count)))
+    assert full.hex_str == "F" * hex_digits
+
+    corners = [0] * count
+    corners[0] = 1
+    corners[width - 1] = 1
+    corners[count - width] = 1
+    corners[count - 1] = 1
+    corner_glyph = Glyph.from_data("0041", corners)
+    assert Glyph.parse(str(corner_glyph)).data == corners
+
+    alt = [1 if (y + x) % 2 == 0 else 0 for y in range(16) for x in range(width)]
+    alt_glyph = Glyph.from_data("0041", alt)
+    assert alt_glyph.data == alt
+    if width >= 4:
+        pat = SearchPattern([1, 0, 1, 0, 1, 0, 1, 0, 1], 3)
+        expected = [
+            (r, c)
+            for r in range(14)
+            for c in range(width - 2)
+            if pat.matches(alt_glyph.data, width, r, c)
+        ]
+        assert alt_glyph.find_matches(pat) == expected
 
 
 def test_glyph_records_and_equality():
@@ -59,9 +92,10 @@ def test_glyph_records_and_equality():
 
 def test_patterns_validate_dimensions_and_values():
     assert SearchPattern([1] * 12, 3).height == 4
-    for args in (([1] * 8, 2, 4), ([1] * 10, 3, 3), ([0] * 9, 17), ([1] * 9, 0)):
+    for args in (([1] * 8, 2, 4), ([1] * 10, 3, 3), ([0] * 63, 21), ([1] * 9, 0)):
         with pytest.raises(ValueError):
             SearchPattern(*args)
+    assert SearchPattern([1] * 60, 20).height == 3
     with pytest.raises(ValueError):
         SearchPattern([-1] * 9, 3)
     assert ReplacePattern([-1] * 9, 3).data == [-1] * 9

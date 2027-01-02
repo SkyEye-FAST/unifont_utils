@@ -11,7 +11,12 @@ FilePath: TypeAlias = str | Path
 CodePoint: TypeAlias = str | int
 CodePoints: TypeAlias = Iterable[CodePoint]
 
-_HEX_BITMAP = re.compile(r"[0-9A-Fa-f]{32}|[0-9A-Fa-f]{64}")
+STANDARD_WIDTHS: tuple[int, ...] = (8, 16)
+SUPPORTED_WIDTHS: tuple[int, ...] = (4, 8, 12, 16, 20)
+
+_STANDARD_HEX_LENGTHS = frozenset(width * 4 for width in STANDARD_WIDTHS)
+_SUPPORTED_HEX_LENGTHS = frozenset(width * 4 for width in SUPPORTED_WIDTHS)
+_HEX_DIGITS = re.compile(r"[0-9A-Fa-f]+")
 _HEX_CODE_POINT = re.compile(r"[0-9A-Fa-f]+")
 
 
@@ -43,14 +48,20 @@ def format_code_point(code_point: CodePoint) -> str:
     return f"U+{code_point_value(code_point):04X}"
 
 
-def normalize_hex(hex_str: str) -> str:
-    """Return an uppercase 8x16 (32 digits) or 16x16 (64 digits) ``.hex`` bitmap.
+def normalize_hex(hex_str: str, *, extended: bool = True) -> str:
+    """Return an uppercase ``.hex`` bitmap of a supported width (height 16).
+
+    When ``extended`` is true, widths 4, 8, 12, 16 and 20 (16, 32, 48, 64 or 80 hex
+    digits) are accepted. When false, only standard widths 8 and 16 (32 or 64 digits)
+    are accepted.
 
     Raises:
         ValueError: If the bitmap has another length or a non-hexadecimal digit.
     """
-    if not _HEX_BITMAP.fullmatch(hex_str):
-        raise ValueError(f"Invalid .hex bitmap: {hex_str!r}. Expected 32 or 64 hex digits.")
+    lengths = _SUPPORTED_HEX_LENGTHS if extended else _STANDARD_HEX_LENGTHS
+    if len(hex_str) not in lengths or not _HEX_DIGITS.fullmatch(hex_str):
+        expected = ", ".join(str(length) for length in sorted(lengths))
+        raise ValueError(f"Invalid .hex bitmap: {hex_str!r}. Expected {expected} hex digits.")
     return hex_str.upper()
 
 
@@ -58,6 +69,8 @@ __all__ = [
     "CodePoint",
     "CodePoints",
     "FilePath",
+    "STANDARD_WIDTHS",
+    "SUPPORTED_WIDTHS",
     "code_point_value",
     "format_code_point",
     "normalize_code_point",

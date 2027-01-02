@@ -174,8 +174,11 @@ class GlyphSet:
         return GlyphSet(glyph.copy() for glyph in self)
 
     @classmethod
-    def load_hex_file(cls, file_path: FilePath) -> Self:
+    def load_hex_file(cls, file_path: FilePath, *, extended: bool = False) -> Self:
         """Load a UTF-8 ``.hex`` file of ``codepoint:bitmap`` records; blank lines are ignored.
+
+        By default only 8x16 and 16x16 glyphs are accepted. Pass ``extended=True`` to
+        accept 4x16, 12x16 and 20x16 glyphs as well.
 
         Raises:
             ValueError: If a record is malformed or repeats a code point.
@@ -186,7 +189,7 @@ class GlyphSet:
                 if not line.strip():
                     continue
                 try:
-                    glyphs.add_glyph(Glyph.parse(line))
+                    glyphs.add_glyph(Glyph.parse(line, extended=extended))
                 except ValueError as exc:
                     raise ValueError(f"{file_path}, line {line_number}: {exc}") from exc
         return glyphs

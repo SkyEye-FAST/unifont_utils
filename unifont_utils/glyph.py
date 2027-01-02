@@ -6,16 +6,25 @@ import unicodedata
 from collections.abc import Iterable
 from typing import Self
 
-from unifont_utils.base import CodePoint, format_code_point, normalize_code_point, normalize_hex
+from unifont_utils.base import (
+    SUPPORTED_WIDTHS,
+    CodePoint,
+    format_code_point,
+    normalize_code_point,
+    normalize_hex,
+)
 from unifont_utils.converter import Converter
 from unifont_utils.patterns import ReplacePattern, SearchPattern
 
+_SUPPORTED_PIXEL_COUNTS = frozenset(width * 16 for width in SUPPORTED_WIDTHS)
+
 
 def _pixels_to_hex(data: Iterable[int]) -> str:
-    """Validate that ``data`` has exactly 128 (8x16) or 256 (16x16) pixels."""
+    """Validate that ``data`` matches a supported width (4, 8, 12, 16 or 20) by 16 rows."""
     pixels = list(data)
-    if len(pixels) not in {128, 256}:
-        raise ValueError(f"Expected 128 or 256 pixels, got {len(pixels)}.")
+    if len(pixels) not in _SUPPORTED_PIXEL_COUNTS:
+        expected = ", ".join(str(count) for count in sorted(_SUPPORTED_PIXEL_COUNTS))
+        raise ValueError(f"Expected {expected} pixels, got {len(pixels)}.")
     return Converter.to_hex(pixels)
 
 
@@ -28,7 +37,7 @@ class Glyph:
     __slots__ = ("_code_point", "_hex_str")
 
     def __init__(self, code_point: CodePoint, hex_str: str) -> None:
-        """Create a glyph from a code point and a 32- or 64-digit ``.hex`` bitmap."""
+        """Create a glyph from a code point and a 16-, 32-, 48-, 64- or 80-digit bitmap."""
         self._code_point = normalize_code_point(code_point)
         self.hex_str = hex_str
 
@@ -39,14 +48,14 @@ class Glyph:
 
     @classmethod
     def from_data(cls, code_point: CodePoint, data: Iterable[int]) -> Self:
-        """Create a glyph from 128 (8x16) or 256 (16x16) row-major pixels."""
+        """Create a glyph from 64, 128, 192, 256 or 320 row-major pixels."""
         return cls(code_point, _pixels_to_hex(data))
 
     @classmethod
-    def parse(cls, record: str) -> Self:
+    def parse(cls, record: str, *, extended: bool = True) -> Self:
         """Create a glyph from a ``.hex`` file record such as ``0041:0000...``."""
         code_point, _, hex_str = record.strip().partition(":")
-        return cls(code_point, hex_str)
+        return cls(code_point, normalize_hex(hex_str, extended=extended))
 
     def __str__(self) -> str:
         """Return the ``.hex`` file record of the glyph."""
@@ -127,8 +136,9 @@ class Glyph:
                 active.append((y, mask))
         if not active:
             return [(row, col) for row in range(16 - ph + 1) for col in range(gw - pw + 1)]
-        raw = bytes.fromhex(self._hex_str)
-        g_rows = list(raw) if gw == 8 else [raw[i] << 8 | raw[i + 1] for i in range(0, 32, 2)]
+        digits = gw // 4
+        hex_str = self._hex_str
+        g_rows = [int(hex_str[y * digits : (y + 1) * digits], 16) for y in range(16)]
         matches: list[tuple[int, int]] = []
         for row in range(16 - ph + 1):
             for col in range(gw - pw + 1):

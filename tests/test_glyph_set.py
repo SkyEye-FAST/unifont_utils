@@ -214,3 +214,20 @@ def test_load_hex_file_rejects_equivalent_duplicate_code_points(tmp_path, first,
     path.write_text(f"{first}:{bitmap}\n{second}:{bitmap}\n", encoding="utf-8")
     with pytest.raises(ValueError, match="line 2"):
         GlyphSet.load_hex_file(path)
+
+
+def test_load_hex_file_extended_width_flag(tmp_path):
+    path = tmp_path / "ext.hex"
+    glyphs = GlyphSet(
+        [
+            ("0041", "9" * 16),
+            ("0042", "81" * 16),
+            ("0043", "801" * 16),
+            ("0044", "8001" * 16),
+            ("0045", "80001" * 16),
+        ]
+    )
+    glyphs.save_hex_file(path)
+    with pytest.raises(ValueError, match="line 1"):
+        GlyphSet.load_hex_file(path)
+    assert GlyphSet.load_hex_file(path, extended=True) == glyphs

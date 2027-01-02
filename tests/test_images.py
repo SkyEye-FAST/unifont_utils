@@ -39,7 +39,7 @@ def test_bmp_glyph_images_are_opaque(tmp_path, glyphs):
 
 def test_glyph_image_size_is_checked(tmp_path):
     Image.new("RGBA", (10, 16)).save(tmp_path / "wide.png")
-    with pytest.raises(ValueError, match="8x16 or 16x16"):
+    with pytest.raises(ValueError, match="4x16, 8x16, 12x16, 16x16 or 20x16"):
         load_glyph_image(0, tmp_path / "wide.png")
 
 
@@ -141,7 +141,7 @@ def test_invalid_image_sizes_reject_before_convert(tmp_path, monkeypatch):
             raise AssertionError("convert should not be called for invalid size")
 
     monkeypatch.setattr(Image, "open", lambda path: StubImage())
-    with pytest.raises(ValueError, match="8x16 or 16x16"):
+    with pytest.raises(ValueError, match="4x16, 8x16, 12x16, 16x16 or 20x16"):
         load_glyph_image("0041", tmp_path / "dummy.png")
     with pytest.raises(ValueError, match="576x544"):
         image_to_hex_page(tmp_path / "dummy.png", 0)
@@ -156,3 +156,42 @@ def test_external_bmp_with_top_right_foreground_requires_explicit_scheme(tmp_pat
     expected = Glyph("0150", "01" + "00" * 15)
     assert load_glyph_image("0150", bmp_path) != expected
     assert load_glyph_image("0150", bmp_path, color_scheme="black_and_white") == expected
+
+
+@pytest.mark.parametrize("width", [4, 8, 12, 16, 20])
+def test_glyph_png_round_trip_preserves_extended_widths_and_blanks(tmp_path, width):
+    path = tmp_path / f"blank_{width}.png"
+    blank = Glyph("0041", "0" * (width * 4))
+    save_glyph_image(blank, path)
+    loaded = load_glyph_image("0041", path)
+    assert loaded == blank and loaded.width == width
+
+
+def test_plane_and_page_extended_width_rules(tmp_path):
+    narrow = GlyphSet([("0001", "9" * 16), ("0002", "801" * 16)])
+    plane_path = tmp_path / "plane0.png"
+    save_plane_image(narrow, plane_path, 0)
+    with Image.open(plane_path) as image:
+        assert image.getpixel((16, 0)) == 0
+        assert image.getpixel((19, 0)) == 0
+        assert image.getpixel((20, 0)) != 0
+        assert image.getpixel((32, 0)) == 0
+        assert image.getpixel((43, 0)) == 0
+        assert image.getpixel((44, 0)) != 0
+
+    plane_path.write_bytes(b"original")
+    with pytest.raises(ValueError, match=r"U\+0003.*20"):
+        save_plane_image(GlyphSet([("0003", "80001" * 16)]), plane_path, 0)
+    assert plane_path.read_bytes() == b"original"
+
+    page_path = tmp_path / "page.png"
+    page_path.write_bytes(b"original")
+    other_page = GlyphSet([("0100", "9" * 16)])
+    save_page_image(other_page, "00", page_path)
+    assert page_path.read_bytes() != b"original"
+
+    page_path.write_bytes(b"original")
+    for hex_str, width in (("9" * 16, 4), ("801" * 16, 12), ("80001" * 16, 20)):
+        with pytest.raises(ValueError, match=rf"U\+0041.*{width}"):
+            save_page_image(GlyphSet([("0041", hex_str)]), "00", page_path)
+        assert page_path.read_bytes() == b"original"

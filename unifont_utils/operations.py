@@ -6,6 +6,7 @@ from collections import Counter
 from collections.abc import Iterable, Mapping
 
 from unifont_utils.base import (
+    STANDARD_WIDTHS,
     CodePoint,
     CodePoints,
     code_point_value,
@@ -104,7 +105,12 @@ def coverage(
 
 
 def rotate_glyph(glyph: Glyph, quarter_turns: int = 1) -> Glyph:
-    """Return a 16x16 copy rotated clockwise; 8x16 glyphs are centered first."""
+    """Return a 16x16 copy rotated clockwise; narrower glyphs are centered first."""
+    if glyph.width > 16:
+        raise ValueError(
+            f"Rotation only supports widths up to 16 pixels; "
+            f"{glyph.label} is {glyph.width} pixels wide."
+        )
     padding = [0] * ((16 - glyph.width) // 2)
     source = glyph.data
     data = [
@@ -140,6 +146,11 @@ def add_combining_circles(
     for glyph in result:
         if glyph.code_point not in circled:
             continue
+        if glyph.width not in STANDARD_WIDTHS:
+            raise ValueError(
+                f"Combining circles only support 8- or 16-pixel widths; "
+                f"{glyph.label} is {glyph.width} pixels wide."
+            )
         shift = 0 if glyph.width == 8 else 8 if circled[glyph.code_point] >= -8 else 4
         digits = glyph.width // 4
         rows = [int(glyph.hex_str[y * digits : (y + 1) * digits], 16) for y in range(16)]

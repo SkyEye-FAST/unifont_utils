@@ -11,7 +11,7 @@ from unifont_utils.base import FilePath
 from unifont_utils.glyph import Glyph
 
 
-def check_hex_file(file_path: FilePath) -> list[str]:
+def check_hex_file(file_path: FilePath, *, extended: bool = False) -> list[str]:
     """Report malformed records, duplicate code points and records out of numeric order."""
     issues = []
     first_lines: dict[str, int] = {}
@@ -21,7 +21,7 @@ def check_hex_file(file_path: FilePath) -> list[str]:
             if not line.strip():
                 continue
             try:
-                glyph = Glyph.parse(line)
+                glyph = Glyph.parse(line, extended=extended)
             except ValueError as exc:
                 issues.append(f"Line {line_number}: {exc}")
                 continue

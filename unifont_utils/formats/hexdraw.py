@@ -6,6 +6,7 @@ Each glyph starts with ``codepoint:`` followed by 16 tab-indented rows, the firs
 the same line, and ends with a blank line.
 """
 
+from unifont_utils.base import SUPPORTED_WIDTHS
 from unifont_utils.glyph import Glyph
 from unifont_utils.glyph_set import GlyphSet
 
@@ -57,10 +58,12 @@ def from_hexdraw(text: str) -> GlyphSet:
             widths = set(map(len, rows))
             if (
                 len(widths) != 1
-                or next(iter(widths)) not in {8, 16}
+                or next(iter(widths)) not in SUPPORTED_WIDTHS
                 or not set(pixels) <= {"#", "-"}
             ):
-                raise ValueError(f"U+{code_point}: rows must be 8 or 16 '#' and '-' pixels.")
+                raise ValueError(
+                    f"U+{code_point}: rows must be 4, 8, 12, 16 or 20 '#' and '-' pixels."
+                )
             hex_str = f"{int(pixels.translate(_DRAW_TO_BITS), 2):0{len(pixels) // 4}X}"
             glyphs.add_glyph(Glyph(code_point, hex_str))
             code_point, rows = None, []

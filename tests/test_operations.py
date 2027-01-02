@@ -72,6 +72,22 @@ def test_rotation_centers_narrow_glyphs():
     assert rotate_glyph(rotated, 2) == rotate_glyph(centered, 3)
     assert rotate_glyph(rotated, -1) == centered
     assert list(page_counts(GlyphSet([("0200", "0" * 32), ("0001", "0" * 32)]))) == [0, 2]
+    assert rotate_glyph(Glyph("0041", "9" * 16), 0).width == 16
+    assert rotate_glyph(Glyph("0041", "801" * 16), 1).width == 16
+    with pytest.raises(ValueError, match=r"U\+0041.*20"):
+        rotate_glyph(Glyph("0041", "80001" * 16))
+
+
+def test_column_hex_and_circles_extended_widths():
+    assert len(column_hex(Glyph("0041", "9" * 16))) == 16
+    assert len(column_hex(Glyph("0041", "801" * 16))) == 48
+    assert len(column_hex(Glyph("0041", "80001" * 16))) == 80
+
+    mixed = GlyphSet([("0041", "9" * 16), ("0300", "0" * 32)])
+    circled = add_combining_circles(mixed, {"0300": -8})
+    assert circled["0041"].hex_str == "9" * 16
+    with pytest.raises(ValueError, match=r"U\+0041.*4"):
+        add_combining_circles(mixed, {"0041": -4})
 
 
 def test_column_hex_puts_the_top_pixel_in_the_high_bit():

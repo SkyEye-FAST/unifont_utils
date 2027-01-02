@@ -22,3 +22,11 @@ def test_print_glyph_and_diff(capsys):
 
     print_diff(glyph, "0" * 32, color_scheme="transparent_and_white")
     assert "Diff" in capsys.readouterr().out
+
+    for width in (4, 12, 20):
+        ext = Glyph(0x41, "0" * (width * 4))
+        print_glyph(ext, show_hex=True, show_bits=True)
+        lines = capsys.readouterr().out.splitlines()
+        assert len(lines) == 16
+        print_diff(ext, ext)
+        assert "Diff" in capsys.readouterr().out

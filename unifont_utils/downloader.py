@@ -218,7 +218,7 @@ def _validate_hex_bytes(content: bytes) -> None:
         if not line.strip():
             continue
         try:
-            glyph = Glyph.parse(line)
+            glyph = Glyph.parse(line, extended=False)
         except ValueError as exc:
             raise ValueError(f"Downloaded .hex line {line_number}: {exc}") from exc
         if glyph.code_point in seen:

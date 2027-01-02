@@ -201,6 +201,17 @@ def test_hexdraw_round_trip(glyphs):
     assert "0041:\t#-------\n\t--------\n" in text
     assert from_hexdraw(text) == glyphs
 
+    mixed = GlyphSet(
+        [
+            ("0041", "9" * 16),
+            ("0042", "81" * 16),
+            ("0043", "801" * 16),
+            ("0044", "8001" * 16),
+            ("0045", "80001" * 16),
+        ]
+    )
+    assert from_hexdraw(to_hexdraw(mixed)) == mixed
+
 
 @pytest.mark.parametrize(
     "text",

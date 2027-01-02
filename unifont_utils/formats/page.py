@@ -13,7 +13,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from unifont_utils.base import FilePath
+from unifont_utils.base import STANDARD_WIDTHS, FilePath
 from unifont_utils.colors import ColorScheme
 from unifont_utils.glyph import Glyph
 from unifont_utils.glyph_set import GlyphSet
@@ -65,6 +65,14 @@ def _normalize_page(page: int | str) -> int:
 
 def _render(glyphs: GlyphSet, page: int) -> Image.Image:
     """Render a page as unihex2bmp does: set bits are white, cleared bits are black."""
+    page_start = page << 8
+    page_glyphs = list(glyphs.iter_range(page_start, page_start | 0xFF))
+    for glyph in page_glyphs:
+        if glyph.width not in STANDARD_WIDTHS:
+            raise ValueError(
+                f"Page image format only supports 8- or 16-pixel widths; "
+                f"{glyph.label} is {glyph.width} pixels wide."
+            )
     bitmap = [bytearray(b"\xff" * (WIDTH // 8)) for _ in range(HEIGHT)]
     labels = [_label(index) for index in range(len(_LABELS))]
 
