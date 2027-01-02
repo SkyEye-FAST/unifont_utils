@@ -1,5 +1,5 @@
 # @Author: SkyEye_FAST <skyeyefast@foxmail.com>
-# @Copyright: Copyright (C) 2024-2026 SkyEye_FAST
+# @Copyright: Copyright (C) 2024-2027 SkyEye_FAST
 """Readers for the plain-text tables used alongside Unifont fonts."""
 
 from collections.abc import Iterator

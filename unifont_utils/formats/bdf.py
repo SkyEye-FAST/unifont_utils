@@ -1,5 +1,5 @@
 # @Author: SkyEye_FAST <skyeyefast@foxmail.com>
-# @Copyright: Copyright (C) 2024-2026 SkyEye_FAST
+# @Copyright: Copyright (C) 2024-2027 SkyEye_FAST
 """Unicode BDF bitmap fonts with Unifont's 16-pixel cell: 14 pixels ascent, 2 descent."""
 
 import io

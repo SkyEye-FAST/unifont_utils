@@ -26,7 +26,7 @@ _LAZY_EXPORTS: dict[str, tuple[str, str]] = {
 }
 
 __author__ = "SkyEye_FAST"
-__copyright__ = "Copyright (C) 2024-2026 SkyEye_FAST"
+__copyright__ = "Copyright (C) 2024-2027 SkyEye_FAST"
 __license__ = "GPL-3.0-or-later"
 __maintainer__ = "SkyEye_FAST"
 __email__ = "skyeyefast@foxmail.com"

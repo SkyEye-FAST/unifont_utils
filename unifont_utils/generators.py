@@ -1,5 +1,5 @@
 # @Author: SkyEye_FAST <skyeyefast@foxmail.com>
-# @Copyright: Copyright (C) 2024-2026 SkyEye_FAST
+# @Copyright: Copyright (C) 2024-2027 SkyEye_FAST
 """Algorithmically generated glyphs, matching the GNU Unifont generator programs.
 
 The generators are ports of GNU Unifont programs released under GPL-2.0-or-later:

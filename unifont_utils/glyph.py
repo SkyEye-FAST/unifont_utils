@@ -1,5 +1,5 @@
 # @Author: SkyEye_FAST <skyeyefast@foxmail.com>
-# @Copyright: Copyright (C) 2024-2026 SkyEye_FAST
+# @Copyright: Copyright (C) 2024-2027 SkyEye_FAST
 """A single 8x16 or 16x16 GNU Unifont glyph."""
 
 import unicodedata

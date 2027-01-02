@@ -1,5 +1,5 @@
 # @Author: SkyEye_FAST <skyeyefast@foxmail.com>
-# @Copyright: Copyright (C) 2024-2026 SkyEye_FAST
+# @Copyright: Copyright (C) 2024-2027 SkyEye_FAST
 """Glyph images: one image per glyph, or a whole Unicode plane in one image."""
 
 import struct

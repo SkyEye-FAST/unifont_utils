@@ -1,5 +1,5 @@
 # @Author: SkyEye_FAST <skyeyefast@foxmail.com>
-# @Copyright: Copyright (C) 2024-2026 SkyEye_FAST
+# @Copyright: Copyright (C) 2024-2027 SkyEye_FAST
 """Diagnostics for GNU Unifont ``.hex`` files.
 
 Use :meth:`GlyphSet.load_hex_file` and :meth:`GlyphSet.save_hex_file` to read and write them.

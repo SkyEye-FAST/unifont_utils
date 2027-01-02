@@ -1,5 +1,5 @@
 # @Author: SkyEye_FAST <skyeyefast@foxmail.com>
-# @Copyright: Copyright (C) 2024-2026 SkyEye_FAST
+# @Copyright: Copyright (C) 2024-2027 SkyEye_FAST
 """Page images of 256 code points in the grid layout of GNU Unifont's unihex2bmp.
 
 A page image is 576x544 pixels: 18 columns by 17 rows of 32x32 cells. The first row

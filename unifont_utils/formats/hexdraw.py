@@ -1,5 +1,5 @@
 # @Author: SkyEye_FAST <skyeyefast@foxmail.com>
-# @Copyright: Copyright (C) 2024-2026 SkyEye_FAST
+# @Copyright: Copyright (C) 2024-2027 SkyEye_FAST
 """GNU hexdraw text: glyphs drawn with ``#`` and ``-`` for editing in a text editor.
 
 Each glyph starts with ``codepoint:`` followed by 16 tab-indented rows, the first on
